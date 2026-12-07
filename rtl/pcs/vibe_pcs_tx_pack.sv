@@ -1,10 +1,3 @@
-// GENERATED/HAND-FINISHED from pycircuit/pcs/vibe_pcs_tx_pack.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-//            pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// Product ports and behavior match tip ad3a7165. Decision I UNFROZEN (freeze 302ac943 VOID). Path B hold.
-// SPEC / CR-B names unchanged. Do not touch F1 ovf_l (lives in vibe_port).
-// Regenerate: make -C pycircuit vibe_pcs_tx_pack
-//
 // AS-0.1 §5 T5 G2: 512b beats + AMCTL (outside FEC) → 640b = 4×160. almost_full backpresses.
 module vibe_pcs_tx_pack (
   input  logic         clk,
@@ -113,6 +106,3 @@ module vibe_pcs_tx_pack (
     end
   end
 endmodule
-// pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// SPEC / CR-B names unchanged. Do not touch F1 ovf_l (lives in vibe_port).
-// Regenerate: make -C pycircuit vibe_pcs_tx_pack

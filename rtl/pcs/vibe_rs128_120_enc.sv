@@ -1,10 +1,3 @@
-// GENERATED/HAND-FINISHED from pycircuit/pcs/vibe_rs128_120_enc.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-//            pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// Product ports and behavior match tip b30e59fd. Decision I UNFROZEN (freeze 302ac943 VOID). Path B hold.
-// SPEC / CR-B names unchanged. Do not touch F1 ovf_l (lives in vibe_port).
-// Regenerate: make -C pycircuit vibe_rs128_120_enc
-//
 // AS-0.1 §5 T3 / UB 2.0 §3.2.2: systematic RS(128,120) encoder, GF(256).
 // Generator coefficients Table 3-2. T=2 encoding produces the same 8 parity symbols.
 module vibe_rs128_120_enc (

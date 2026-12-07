@@ -81,9 +81,6 @@ module tc_port_smoke;
               "u_p.u_lmsm / u_p.u_dll.u_sm");
       $finish;
     end
-    force u_p.u_dll.u_crd.cells = 16'd64;
-    @(posedge clk_fab);
-    release u_p.u_dll.u_crd.cells;
     force u_p.u_lmsm.st = 5'd9;
     release u_p.u_lmsm.am_locked;
     release u_p.u_lmsm.lid_bad;

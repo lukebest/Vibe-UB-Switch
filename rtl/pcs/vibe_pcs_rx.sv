@@ -2,7 +2,7 @@
 module vibe_pcs_rx (
   input  logic         clk,
   input  logic         rst_n,
-  input  logic         link_up = 1'b0,  // 1 = Send_NullBlock / Link_Active
+  input  logic         link_up,         // 1 = Send_NullBlock / Link_Active
   input  logic [2:0]   fec_mode,
   input  logic [159:0] afifo_pcs_lane0,
   input  logic [159:0] afifo_pcs_lane1,
@@ -112,23 +112,22 @@ module vibe_pcs_rx (
   );
   assign deskew_ok = aligned;
 
-  // Collect 4×640 / 5×512 / RS during hunt. Holding unpack/FEC empty
-  // until lock dropped the TB packet (injected right after the LMSM
-  // am_locked force is released; real lock is later). Align groups on
-  // the AMCTL gap: one-cycle pair_rst so post-AM runs start n=0 / have_hi=0.
-  wire am_now   = am0_d | am1_d | am2_d | am3_d;
+  // Align groups on the post-deskew AMCTL gap: one-cycle pair_rst so
+  // post-AM runs start n=0 / have_hi=0 even when raw lanes are skewed.
+  wire am_now   = dv && !uv;
   logic am_seen;
   always @(posedge clk or negedge rst_n) begin
     if (!rst_n) am_seen <= 1'b0;
     else        am_seen <= am_now;
   end
   wire pair_rst = am_now && !am_seen;
+  logic un_am_gap;
 
   vibe_pcs_rx_unpack u_un (
     .clk(clk), .rst_n(rst_n),
     .lane0(u0), .lane1(u1), .lane2(u2), .lane3(u3), .lane_vld(uv),
     .am0(1'b0), .am1(1'b0), .am2(1'b0), .am3(1'b0),
-    .am_gap(pair_rst),
+    .am_gap(pair_rst), .am_gap_out(un_am_gap),
     .beat_data(beat), .beat_vld(bv), .beat_ready(br)
   );
 
@@ -136,16 +135,16 @@ module vibe_pcs_rx (
     .clk(clk), .rst_n(rst_n), .fec_mode(fec_mode),
     .beat_data(beat), .beat_vld(bv), .beat_ready(br),
     .win_data(win), .win_vld(wv), .win_ready(wr),
-    .am_gap(pair_rst),
+    .am_gap(un_am_gap),
     .fec_fail(fec_fail)
   );
 
-  // Inverse T2. A Null remainder must not prefix the next SOP (verification
-  // scored {2 Null, first 320 of pkt} as CFG=6). Pad Nulls are discarded.
+  // Inverse T2. Treat only Null Block (all-zero) as pad so continuation payload
+  // flits and active CFG0 DLLCBs (with CTRL!=0) are never dropped as Null.
   function automatic logic flit_null;
     input logic [159:0] f;
     begin
-      flit_null = (f == 160'd0) || (vibe_lph_cfg(f) == 4'd0);
+      flit_null = (f == 160'd0);
     end
   endfunction
 
@@ -154,7 +153,6 @@ module vibe_pcs_rx (
                   flit_null(win[319:160]) && flit_null(win[159:0]);
   wire pad_null = flit_null(win[319:160]) && flit_null(win[159:0]);
   wire rem_null = flit_null(rem[319:160]) && flit_null(rem[159:0]);
-  wire am_skip  = am0_d | am1_d | am2_d | am3_d;
 
   assign wr = pcs_dll_ready && !pcs_dll_vld && !pend_vld;
   always @(posedge clk or negedge rst_n) begin
@@ -169,23 +167,18 @@ module vibe_pcs_rx (
       if (pcs_dll_vld && pcs_dll_ready)
         pcs_dll_vld <= 1'b0;
 
-      // AMCTL is skipped before unpack. Do not carry rem across the marker.
-      // A syndrome-0 non-null window must raise pcs_dll_vld even during hunt.
-      if (am_skip) begin
-        rem      <= 320'd0;
-        remv     <= 1'b0;
-        pend     <= 640'd0;
-        pend_vld <= 1'b0;
-      end
-
-      if (pend_vld && !pcs_dll_vld && pcs_dll_ready && !am_skip) begin
+      if (pend_vld && !pcs_dll_vld && pcs_dll_ready) begin
         if (!flit_null(pend[639:480])) begin
           pcs_dll_data <= pend;
           pcs_dll_vld  <= 1'b1;
         end
         pend_vld <= 1'b0;
-      end else if (wv && wr && !pcs_dll_vld && !am_skip) begin
+      end else if (wv && wr && !pcs_dll_vld) begin
         if (win_null) begin
+          if (remv && !rem_null) begin
+            pcs_dll_data <= {rem, 320'd0};
+            pcs_dll_vld  <= 1'b1;
+          end
           rem      <= 320'd0;
           remv     <= 1'b0;
         end else if (!remv || rem_null) begin
@@ -219,9 +212,3 @@ module vibe_pcs_rx (
     end
   end
 endmodule
-// GENERATED/HAND-FINISHED from pycircuit/pcs/vibe_pcs_rx.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-// Product ports match tip 3365182d. Decision I UNFROZEN. Path B hold.
-// pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// SPEC / CR-B names unchanged. F1 ovf_l stays stock (lives in vibe_port; do not rewrite).
-// Regenerate: make -C pycircuit vibe_pcs_rx

@@ -8,8 +8,8 @@ module tc_fabric_line_holes;
   logic [15:0] rt_wr_idx, cna;
   logic [31:0] rt_wr_data, rt_shortest_unimpl, drop_down_cnt;
   logic [511:0] nw_fab_data [0:3];
-  logic [511:0] fab_nw_data [0:3];
-  logic [511:0] fab_mgmt_cfg6_data [0:3];
+  wire  [511:0] fab_nw_data [0:3];
+  wire  [511:0] fab_mgmt_cfg6_data [0:3];
   integer fail, p, saw6, saw6b;
 
   initial clk = 0;
@@ -67,15 +67,6 @@ module tc_fabric_line_holes;
 
   initial begin
     fail = 0; saw6 = 0; saw6b = 0;
-    // Icarus: pin VOQ wr_vl so vibe_nw512_flit0(xb_d) does not combo-storm
-    // on the first RT=00 xbar grant (same as harness / tc_cfg9_no_icrc).
-    // V-tool builds: skip force (ASSIGNIN). Do not use public-flat-rw on VOQ.
-`ifndef VERILATOR
-    force u_fab.g_egr[0].u_voq.wr_vl = 4'd0;
-    force u_fab.g_egr[1].u_voq.wr_vl = 4'd0;
-    force u_fab.g_egr[2].u_voq.wr_vl = 4'd0;
-    force u_fab.g_egr[3].u_voq.wr_vl = 4'd0;
-`endif
     rst_n = 0; device_rst = 0; rt_wr_en = 0; status_up = 4'b1111;
     default_bm = 4'd0; nw_fab_vld = 0; fab_nw_ready = 4'b1111;
     cna = 16'h1111; cna_written = 1;

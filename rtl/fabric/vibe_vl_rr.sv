@@ -1,6 +1,3 @@
-// GENERATED/HAND-FINISHED from pycircuit/fabric/vibe_vl_rr.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-// Product ports and behavior match tip 78000930. Decision I UNFROZEN (freeze 302ac943 VOID). Path B hold.
 // AS-0.1 §8: VL scheduling RR among non-empty VOQs of an egress; FCFS within VL. No SL.
 module vibe_vl_rr (
   input  logic        clk,
@@ -14,17 +11,21 @@ module vibe_vl_rr (
   logic [3:0] pick;
   integer     n;
   logic [3:0] p;
+  logic       found;
 
   always @* begin
     valid = |nonempty;
     pick  = rr;
     p     = rr;
+    found = 1'b0;
     for (n = 0; n < 16; n = n + 1) begin
-      if (nonempty[p]) begin
-        pick = p;
-        n = 16;
-      end else
-        p = p + 4'd1;
+      if (!found) begin
+        if (nonempty[p]) begin
+          pick  = p;
+          found = 1'b1;
+        end else
+          p = p + 4'd1;
+      end
     end
     vl_sel = pick;
   end
@@ -34,6 +35,3 @@ module vibe_vl_rr (
     else if (grant && valid) rr <= vl_sel + 4'd1;
   end
 endmodule
-// pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// SPEC / CR-B names unchanged. Do not touch F1 ovf_l (lives in vibe_port).
-// Regenerate: make -C pycircuit vibe_vl_rr

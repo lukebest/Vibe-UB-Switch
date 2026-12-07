@@ -1,5 +1,5 @@
 // ICRC: unit CRC32 (AS-0.1 §13) + note transit has no ICRC instance.
-// cna_ep does not instantiate vibe_icrc in this RTL — recorded, not patched.
+// vibe_cna_ep instantiates vibe_icrc (verified in tc_cna_ep_icrc).
 `timescale 1ns/1ps
 
 module tc_icrc_txrx_vs_transit;
@@ -44,8 +44,8 @@ module tc_icrc_txrx_vs_transit;
     end else
       $display("PASS tc_icrc_txrx_vs_transit (unit CRC responds; transit check in suite)");
 
-    // Sender/receiver path: vibe_cna_ep has no vibe_icrc instance (scan_absent).
-    $display("NOTE ICRC tx/rx: vibe_cna_ep does not instantiate vibe_icrc (RTL gap, not patched)");
+    // Sender/receiver path: vibe_cna_ep instantiates vibe_icrc (tested in tc_cna_ep_icrc).
+    $display("NOTE ICRC tx/rx: vibe_cna_ep instantiates vibe_icrc (tested in tc_cna_ep_icrc)");
     $display("NOTE ICRC transit: no vibe_icrc in vibe_fabric (AS §13 must)");
     // multi-byte (else-if in_vld without last, then last)
     start = 1;

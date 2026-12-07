@@ -1,6 +1,3 @@
-// GENERATED/HAND-FINISHED from pycircuit/port/vibe_port.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-// Product ports match tip 4cff3a53 (RTL same as cd71b1d0). Decision I UNFROZEN. Path B hold.
 // AS-0.1 §4: per-port — pma_bnd, afifo_tx/rx×4, pcs_tx, pcs_rx, lmsm, dll, nw_adapt.
 module vibe_port (
   input  logic         clk_fab,
@@ -33,12 +30,13 @@ module vibe_port (
 );
   `include "vibe_ub_params.vh"
 
-  logic        txrst_n, rxrst_n;
+  logic        txrst_n, rxrst_n, fab_prst_n;
   logic        link_up, link_ready, sdf_period;
   logic [4:0]  lmsm_st;
   logic        width_fail;
   logic [3:0]  am_locked;
   logic        lid_bad, deskew_ok, fec_fail, retrain_req;
+  logic        l0_locked_seen;
   logic [511:0] nw_dll_data, dll_nw_data;
   logic [639:0] dll_pcs_data, pcs_dll_data;
   logic        nw_dll_vld, nw_dll_ready, dll_nw_vld, dll_nw_ready;
@@ -57,19 +55,30 @@ module vibe_port (
   assign fec_mode = VIBE_FEC_T4;
   logic [3:0]  ovf_l;
 
-  vibe_rst_sync u_txrst (.clk(txclk), .rst_n_in(rst_n && !port_rst), .rst_n_out(txrst_n));
-  vibe_rst_sync u_rxrst (.clk(rxclk), .rst_n_in(rst_n && !port_rst), .rst_n_out(rxrst_n));
+  vibe_rst_sync u_txrst    (.clk(txclk),   .rst_n_in(rst_n && !port_rst), .rst_n_out(txrst_n));
+  vibe_rst_sync u_rxrst    (.clk(rxclk),   .rst_n_in(rst_n && !port_rst), .rst_n_out(rxrst_n));
+  vibe_rst_sync u_fab_prst (.clk(clk_fab), .rst_n_in(rst_n && !port_rst), .rst_n_out(fab_prst_n));
+
+  always @(posedge clk_fab or negedge rst_n) begin
+    if (!rst_n)
+      l0_locked_seen <= 1'b0;
+    else if (port_rst || device_rst || !link_up)
+      l0_locked_seen <= 1'b0;
+    else if (link_ready && am_locked[0])
+      l0_locked_seen <= 1'b1;
+  end
+  wire lane0_fail_w = link_ready && l0_locked_seen && !am_locked[0];
 
   vibe_lmsm u_lmsm (
-    .clk(clk_fab), .rst_n(rst_n), .port_rst(port_rst), .lmsm_go(lmsm_go),
-    .am_locked(am_locked), .lid_bad(lid_bad), .lane0_fail(1'b0),
+    .clk(clk_fab), .rst_n(rst_n), .port_rst(port_rst || device_rst), .lmsm_go(lmsm_go),
+    .am_locked(am_locked), .lid_bad(lid_bad), .lane0_fail(lane0_fail_w),
     .eq_negotiated(1'b0), .retrain_req(retrain_req),
     .link_up(link_up), .link_ready(link_ready), .sdf_period(sdf_period),
     .state(lmsm_st), .width_fail(width_fail)
   );
 
   vibe_nw_adapt u_nw (
-    .clk(clk_fab), .rst_n(rst_n), .link_ready(link_ready),
+    .clk(clk_fab), .rst_n(fab_prst_n), .link_ready(link_ready),
     .fab_nw_data(fab_nw_data), .fab_nw_vld(fab_nw_vld), .fab_nw_ready(fab_nw_ready),
     .mgmt_nw_data(mgmt_nw_data), .mgmt_nw_vld(mgmt_nw_vld), .mgmt_nw_ready(mgmt_nw_ready),
     .nw_dll_data(nw_dll_data), .nw_dll_vld(nw_dll_vld), .nw_dll_ready(nw_dll_ready),
@@ -90,7 +99,7 @@ module vibe_port (
   );
 
   vibe_pcs_tx u_ptx (
-    .clk(clk_fab), .rst_n(rst_n), .link_up(link_up), .sdf_period(sdf_period),
+    .clk(clk_fab), .rst_n(fab_prst_n), .link_up(link_up), .sdf_period(sdf_period),
     .fec_mode(fec_mode), .afifo_afull(|af_tx),
     .dll_pcs_data(dll_pcs_data), .dll_pcs_vld(dll_pcs_vld), .dll_pcs_ready(dll_pcs_ready),
     .pcs_afifo_lane0(pcs_afifo_lane0), .pcs_afifo_lane1(pcs_afifo_lane1),
@@ -99,7 +108,7 @@ module vibe_port (
   );
 
   vibe_pcs_rx u_prx (
-    .clk(clk_fab), .rst_n(rst_n), .link_up(link_up), .fec_mode(fec_mode),
+    .clk(clk_fab), .rst_n(fab_prst_n), .link_up(link_up), .fec_mode(fec_mode),
     .afifo_pcs_lane0(afifo_pcs_lane0), .afifo_pcs_lane1(afifo_pcs_lane1),
     .afifo_pcs_lane2(afifo_pcs_lane2), .afifo_pcs_lane3(afifo_pcs_lane3),
     .afifo_pcs_lane_vld(afifo_pcs_lane_vld),
@@ -115,22 +124,22 @@ module vibe_port (
   logic         g0r, g1r, g2r, g3r;
 
   vibe_afifo #(.W(160), .DEPTH(VIBE_AFIFO_DEPTH)) u_at0 (
-    .wclk(clk_fab), .wrst_n(rst_n), .wen(pcs_afifo_lane_vld), .wdata(pcs_afifo_lane0),
+    .wclk(clk_fab), .wrst_n(fab_prst_n), .wen(pcs_afifo_lane_vld), .wdata(pcs_afifo_lane0),
     .wfull(), .almost_full(af_tx[0]), .wocc(),
     .rclk(txclk), .rrst_n(txrst_n), .ren(tren0), .rdata(tq0), .rempty(te0)
   );
   vibe_afifo #(.W(160), .DEPTH(VIBE_AFIFO_DEPTH)) u_at1 (
-    .wclk(clk_fab), .wrst_n(rst_n), .wen(pcs_afifo_lane_vld), .wdata(pcs_afifo_lane1),
+    .wclk(clk_fab), .wrst_n(fab_prst_n), .wen(pcs_afifo_lane_vld), .wdata(pcs_afifo_lane1),
     .wfull(), .almost_full(af_tx[1]), .wocc(),
     .rclk(txclk), .rrst_n(txrst_n), .ren(tren1), .rdata(tq1), .rempty(te1)
   );
   vibe_afifo #(.W(160), .DEPTH(VIBE_AFIFO_DEPTH)) u_at2 (
-    .wclk(clk_fab), .wrst_n(rst_n), .wen(pcs_afifo_lane_vld), .wdata(pcs_afifo_lane2),
+    .wclk(clk_fab), .wrst_n(fab_prst_n), .wen(pcs_afifo_lane_vld), .wdata(pcs_afifo_lane2),
     .wfull(), .almost_full(af_tx[2]), .wocc(),
     .rclk(txclk), .rrst_n(txrst_n), .ren(tren2), .rdata(tq2), .rempty(te2)
   );
   vibe_afifo #(.W(160), .DEPTH(VIBE_AFIFO_DEPTH)) u_at3 (
-    .wclk(clk_fab), .wrst_n(rst_n), .wen(pcs_afifo_lane_vld), .wdata(pcs_afifo_lane3),
+    .wclk(clk_fab), .wrst_n(fab_prst_n), .wen(pcs_afifo_lane_vld), .wdata(pcs_afifo_lane3),
     .wfull(), .almost_full(af_tx[3]), .wocc(),
     .rclk(txclk), .rrst_n(txrst_n), .ren(tren3), .rdata(tq3), .rempty(te3)
   );
@@ -213,22 +222,22 @@ module vibe_port (
   vibe_afifo #(.W(128), .DEPTH(VIBE_AFIFO_DEPTH)) u_ar0 (
     .wclk(rxclk), .wrst_n(rxrst_n), .wen(wr0), .wdata(pma_afifo_lane0),
     .wfull(wf0), .almost_full(af_rx[0]), .wocc(),
-    .rclk(clk_fab), .rrst_n(rst_n), .ren(rren0), .rdata(rq0), .rempty(re0)
+    .rclk(clk_fab), .rrst_n(fab_prst_n), .ren(rren0), .rdata(rq0), .rempty(re0)
   );
   vibe_afifo #(.W(128), .DEPTH(VIBE_AFIFO_DEPTH)) u_ar1 (
     .wclk(rxclk), .wrst_n(rxrst_n), .wen(wr1), .wdata(pma_afifo_lane1),
     .wfull(wf1), .almost_full(af_rx[1]), .wocc(),
-    .rclk(clk_fab), .rrst_n(rst_n), .ren(rren1), .rdata(rq1), .rempty(re1)
+    .rclk(clk_fab), .rrst_n(fab_prst_n), .ren(rren1), .rdata(rq1), .rempty(re1)
   );
   vibe_afifo #(.W(128), .DEPTH(VIBE_AFIFO_DEPTH)) u_ar2 (
     .wclk(rxclk), .wrst_n(rxrst_n), .wen(wr2), .wdata(pma_afifo_lane2),
     .wfull(wf2), .almost_full(af_rx[2]), .wocc(),
-    .rclk(clk_fab), .rrst_n(rst_n), .ren(rren2), .rdata(rq2), .rempty(re2)
+    .rclk(clk_fab), .rrst_n(fab_prst_n), .ren(rren2), .rdata(rq2), .rempty(re2)
   );
   vibe_afifo #(.W(128), .DEPTH(VIBE_AFIFO_DEPTH)) u_ar3 (
     .wclk(rxclk), .wrst_n(rxrst_n), .wen(wr3), .wdata(pma_afifo_lane3),
     .wfull(wf3), .almost_full(af_rx[3]), .wocc(),
-    .rclk(clk_fab), .rrst_n(rst_n), .ren(rren3), .rdata(rq3), .rempty(re3)
+    .rclk(clk_fab), .rrst_n(fab_prst_n), .ren(rren3), .rdata(rq3), .rempty(re3)
   );
 
   // Overflow: drop beat, count, irq; no PMA ready (AS-0.1 §6)
@@ -263,26 +272,23 @@ module vibe_port (
   // consume the next 128 before the current 160 quartet is taken.
   wire rx_hold_wait = (afrv0 | afrv1 | afrv2 | afrv3) && !afifo_pcs_lane_vld;
   vibe_gear_128_160 u_rg0 (
-    .clk(clk_fab), .rst_n(rst_n), .in_vld(!re0 && !rx_hold_wait), .in_ready(gr0), .in_data(rq0),
+    .clk(clk_fab), .rst_n(fab_prst_n), .in_vld(!re0 && !rx_hold_wait), .in_ready(gr0), .in_data(rq0),
     .out_vld(afrv0), .out_ready(afifo_pcs_lane_vld), .out_data(afifo_pcs_lane0)
   );
   assign rren0 = gr0 && !re0 && !rx_hold_wait;
   vibe_gear_128_160 u_rg1 (
-    .clk(clk_fab), .rst_n(rst_n), .in_vld(!re1 && !rx_hold_wait), .in_ready(gr1), .in_data(rq1),
+    .clk(clk_fab), .rst_n(fab_prst_n), .in_vld(!re1 && !rx_hold_wait), .in_ready(gr1), .in_data(rq1),
     .out_vld(afrv1), .out_ready(afifo_pcs_lane_vld), .out_data(afifo_pcs_lane1)
   );
   assign rren1 = gr1 && !re1 && !rx_hold_wait;
   vibe_gear_128_160 u_rg2 (
-    .clk(clk_fab), .rst_n(rst_n), .in_vld(!re2 && !rx_hold_wait), .in_ready(gr2), .in_data(rq2),
+    .clk(clk_fab), .rst_n(fab_prst_n), .in_vld(!re2 && !rx_hold_wait), .in_ready(gr2), .in_data(rq2),
     .out_vld(afrv2), .out_ready(afifo_pcs_lane_vld), .out_data(afifo_pcs_lane2)
   );
   assign rren2 = gr2 && !re2 && !rx_hold_wait;
   vibe_gear_128_160 u_rg3 (
-    .clk(clk_fab), .rst_n(rst_n), .in_vld(!re3 && !rx_hold_wait), .in_ready(gr3), .in_data(rq3),
+    .clk(clk_fab), .rst_n(fab_prst_n), .in_vld(!re3 && !rx_hold_wait), .in_ready(gr3), .in_data(rq3),
     .out_vld(afrv3), .out_ready(afifo_pcs_lane_vld), .out_data(afifo_pcs_lane3)
   );
   assign rren3 = gr3 && !re3 && !rx_hold_wait;
 endmodule
-// pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// SPEC / CR-B names unchanged. F1 ovf_l stays stock (CDC F1; do not rewrite).
-// Regenerate: make -C pycircuit vibe_port

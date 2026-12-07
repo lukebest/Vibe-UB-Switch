@@ -19,6 +19,7 @@ FAB_RTL := \
   $(RTL)/fabric/vibe_fecn_mark.sv \
   $(RTL)/fabric/vibe_fabric.sv \
   $(RTL)/mgmt/vibe_cfg_space.sv \
+  $(RTL)/nw/vibe_icrc.sv \
   $(RTL)/mgmt/vibe_cna_ep.sv \
   $(RTL)/mgmt/vibe_irq_agg.sv \
   $(RTL)/mgmt/vibe_rst_ctl.sv \

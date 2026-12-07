@@ -10,7 +10,7 @@ module tc_mgmt;
   logic [3:0] rx_ovf, fc_ovf, proto_err, retry_error, len_err, deadlock_drop, afifo_ovf;
   logic drop_g1;
   logic [511:0] fab_mgmt_cfg6_data [0:3];
-  logic [511:0] mgmt_nw_data [0:3];
+  wire  [511:0] mgmt_nw_data [0:3];
   integer fail, p;
   initial clk = 0;
   always #1 clk = ~clk;
@@ -75,16 +75,19 @@ module tc_mgmt;
       $display("  expected : irq_logic sticky");
       fail = 1;
     end
-    fab_mgmt_cfg6_data[0] = vibe_tb_mk_beat(vibe_tb_mk_flit(
+    @(negedge clk);
+    fab_mgmt_cfg6_data[0] = vibe_tb_mk_cfg6_beat(vibe_tb_mk_flit(
         4'd6, 2'b00, 4'd0, 16'h2, 16'h1111, vibe_tb_plen_nflit(1),
         16'd0, 8'd0, 3'd0, 8'd0));
-    #1; fab_mgmt_cfg6_hit[0] = 1; #1;
+    fab_mgmt_cfg6_hit[0] = 1; #1;
     if (!mgmt_fab_cfg6_consume[0]) begin
       $display("FAIL tc_mgmt");
       $display("  stimulus : CFG6 本CNA");
       $display("  expected : consume");
       fail = 1;
     end
+    @(posedge clk);
+    @(negedge clk);
     fab_mgmt_cfg6_hit = 0;
     @(negedge clk);
     cfg_wr_cmd = 4'd3; cfg_wr_idx = 16'd0; cfg_wr_data = 32'd0; cfg_wr_vld = 1;

@@ -1,12 +1,12 @@
-// GENERATED/HAND-FINISHED from pycircuit/dll/vibe_dll_retry_ack_sm.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-// Product ports and behavior match tip 002d054d. Decision I UNFROZEN (freeze 302ac943 VOID). Path B hold.
 // AS-0.1 §12 RETRY_ACK_SM: NORMAL, ACK (1 Idle + 32 Ack then replay RdPtr=RcvPtr until WrPtr).
-module vibe_dll_retry_ack_sm (
+module vibe_dll_retry_ack_sm #(
+  parameter int STEP = 1
+) (
   input  logic       clk,
   input  logic       rst_n,
   input  logic       port_rst,
   input  logic       start_ack,
+  input  logic       tx_step,
   input  logic [7:0] wr_ptr,
   input  logic [7:0] rcv_ptr,
   output logic [2:0] state,
@@ -29,6 +29,8 @@ module vibe_dll_retry_ack_sm (
   assign replay    = (st == ST_P);
   assign rd_ptr    = rp;
 
+  wire [7:0] rem = wr_ptr - rp;
+
   always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       st    <= ST_N;
@@ -44,24 +46,24 @@ module vibe_dll_retry_ack_sm (
           st    <= ST_A;
           burst <= 6'd0;
         end
-        ST_A: begin
+        ST_A: if (tx_step) begin
           if (burst == 6'd32) begin
-            st <= ST_P;
             rp <= rcv_ptr;
+            if (rcv_ptr == wr_ptr)
+              st <= ST_N;
+            else
+              st <= ST_P;
           end else
             burst <= burst + 6'd1;
         end
-        ST_P: begin
-          if (rp == wr_ptr)
+        ST_P: if (tx_step) begin
+          if (rem <= STEP[7:0])
             st <= ST_N;
           else
-            rp <= rp + 8'd1;
+            rp <= rp + STEP[7:0];
         end
         default: st <= ST_N;
       endcase
     end
   end
 endmodule
-// pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// SPEC / CR-B names unchanged. Do not touch F1 ovf_l (lives in vibe_port).
-// Regenerate: make -C pycircuit vibe_dll_retry_ack_sm

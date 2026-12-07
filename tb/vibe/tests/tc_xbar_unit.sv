@@ -6,7 +6,7 @@ module tc_xbar_unit;
   logic [3:0]   status_up, in_vld, in_sop, in_eop, in_ready;
   logic [3:0]   out_vld, out_sop, out_eop, out_ready;
   logic [511:0] in_data [0:3];
-  logic [511:0] out_data [0:3];
+  wire  [511:0] out_data [0:3];
   logic [1:0]   in_dst [0:3];
   integer       i;
 

@@ -1,6 +1,3 @@
-// GENERATED/HAND-FINISHED from pycircuit/lmsm/vibe_lmsm.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-// Product ports match tip eb452e32 (RTL same as f8ed45ac). Decision I UNFROZEN. Path B hold.
 // AS-0.1 §11: LMSM this-rev subset. No Probe, no RXEQ_Optimize, no Change_Speed, no QDLWS.
 module vibe_lmsm (
   input  logic        clk,
@@ -139,6 +136,3 @@ module vibe_lmsm (
     end
   end
 endmodule
-// pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// SPEC / CR-B names unchanged. F1 ovf_l stays stock (lives in vibe_port; do not rewrite).
-// Regenerate: make -C pycircuit vibe_lmsm

@@ -25,6 +25,7 @@ module tc_timers_indep;
     .clk(clk), .rst_n(rst_n), .port_rst(port_rst), .link_up(link_up),
     .grain_n(grain_n), .consume_vld(consume_vld), .consume_flits(consume_flits),
     .is_cfg0(is_cfg0), .credit_ret(credit_ret), .credit_ret_n(credit_ret_n),
+    .crd_ack_sent(1'b0), .peer_crd_vld(1'b0), .peer_crd_cells(16'd0),
     .pending(pending), .credit_low(credit_low), .force_crd_ack(force_crd_ack),
     .bp_nw(bp_nw), .proto_err(proto_err), .fc_ovf(fc_ovf)
   );
@@ -33,7 +34,7 @@ module tc_timers_indep;
     .wr_vl(wr_vl), .wr_en(wr_en), .wr_data(wr_data),
     .wr_sop(wr_sop), .wr_eop(wr_eop), .wr_ready(wr_ready),
     .rd_vl(rd_vl), .rd_en(rd_en), .rd_data(rd_data), .rd_sop(rd_sop), .rd_eop(rd_eop),
-    .nonempty(nonempty), .occ_vl0(occ_vl0),
+    .nonempty(nonempty), .occ_vl0(occ_vl0), .occ_rd(),
     .deadlock_drop(deadlock_drop), .deadlock_cnt(deadlock_cnt)
   );
 

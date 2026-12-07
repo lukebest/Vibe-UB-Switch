@@ -9,8 +9,8 @@ module tc_cfg9_no_icrc;
   logic [15:0] rt_wr_idx, cna;
   logic [31:0] rt_wr_data, rt_shortest_unimpl, drop_down_cnt;
   logic [511:0] nw_fab_data [0:3];
-  logic [511:0] fab_nw_data [0:3];
-  logic [511:0] fab_mgmt_cfg6_data [0:3];
+  wire  [511:0] fab_nw_data [0:3];
+  wire  [511:0] fab_mgmt_cfg6_data [0:3];
   integer fail, p, saw_x;
   reg [159:0] in_f, saf_f;
 
@@ -50,11 +50,6 @@ module tc_cfg9_no_icrc;
                            vibe_tb_plen_nflit(5), 16'hA5A5, 8'h5A, 3'd0, 8'h00);
     @(negedge clk);
     while (!nw_fab_ready[0]) @(posedge clk);
-    // Icarus: pin VOQ wr_vl so vibe_nw512_flit0(xb_d) does not combo-storm.
-    force u_fab.g_egr[0].u_voq.wr_vl = 4'd0;
-    force u_fab.g_egr[1].u_voq.wr_vl = 4'd0;
-    force u_fab.g_egr[2].u_voq.wr_vl = 4'd0;
-    force u_fab.g_egr[3].u_voq.wr_vl = 4'd0;
     nw_fab_data[0] = vibe_tb_mk_beat(in_f);
     nw_fab_vld[0] = 1;
     @(posedge clk);

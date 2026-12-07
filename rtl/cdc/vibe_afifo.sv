@@ -1,10 +1,3 @@
-// GENERATED/HAND-FINISHED from pycircuit/cdc/vibe_afifo.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-//            pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// Product ports and behavior match tip 4dc6ce77. Decision I UNFROZEN (freeze 302ac943 VOID). Path B hold.
-// SPEC / CR-B names unchanged. Do not substitute pyc.async_fifo. Do not touch F1 ovf_l (lives in vibe_port).
-// Regenerate: make -C pycircuit vibe_afifo
-//
 // AS-0.1 §7: per-lane gray-pointer AFIFO, depth 16, ptr 5 bits.
 // Write-domain almost_full at occupancy >= 10. Independent of prior-revision ready formulas.
 module vibe_afifo #(

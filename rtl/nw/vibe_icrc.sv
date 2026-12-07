@@ -1,6 +1,3 @@
-// GENERATED/HAND-FINISHED from pycircuit/nw/vibe_icrc.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-// Product ports and behavior match tip 6dd82499. Decision I UNFROZEN (freeze 302ac943 VOID). Path B hold.
 // AS-0.1 §13: CRC32 0x04C11DB7 init 0xFFFFFFFF, per-byte bit reverse then reverse+invert.
 // Used only by cna_ep (sender/receiver). Transit has NO ICRC unit.
 module vibe_icrc (
@@ -57,6 +54,3 @@ module vibe_icrc (
     end
   end
 endmodule
-// pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// SPEC / CR-B names unchanged. Do not touch F1 ovf_l (lives in vibe_port).
-// Regenerate: make -C pycircuit vibe_icrc

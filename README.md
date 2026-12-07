@@ -111,67 +111,6 @@ No UBFM, no CAQM, no NPI filter datapath, no Transport/Transaction/Function endp
 
 **Architecture-chosen (parameters, not product Max Index):** AFIFO 16; `dll_rxbuf` 1024 flit/VL; `saf_ing` 128×640b; VOQ 32 flit/VL/egress; mgmt bypass 16×640b; `FECN_WM=24`; `AMCTL_CONFIRM_N=UNLOCK_N=3`; `ROUTE_TABLE_DEPTH` default 256.
 
-## pyCircuit (Decision I)
-
-RTL freeze `302ac943` is unfrozen for a Python DSL redesign. Sources live
-under [`pycircuit/`](pycircuit/) (scaffold + `vibe_afifo` + `vibe_pma_bnd`
-+ `vibe_sync2` + `vibe_rst_sync` + `vibe_gear_128_160`
-+ `vibe_gear_160_128` + `vibe_pcs_scramble` + `vibe_ebch16`
-+ `vibe_pcs_tx_cw2beat` + `vibe_pcs_tx_amctl` + `vibe_rs128_120_enc`
-+ `vibe_rs128_120_dec` + `vibe_pcs_rx_deskew`
-+ `vibe_pcs_rx_amctl_lock` + `vibe_pcs_rx_unpack`
-+ `vibe_pcs_tx_pack` + `vibe_pcs_tx_fec` + `vibe_pcs_rx_fec`
-+ `vibe_pcs_tx_g1` + `vibe_bcrc` + `vibe_dll_credit`
-+ `vibe_dll_sm` + `vibe_dll_rx` + `vibe_dll_retry_ack_sm`
-+ `vibe_dll_retry_buf` + `vibe_dll_retry_req_sm`
-+ `vibe_dll_tx` + `vibe_dll` + `vibe_fecn_mark` + `vibe_vl_rr`
-+ `vibe_route_lu` + `vibe_port_sel` + `vibe_voq_egr`
-+ `vibe_saf_ing` + `vibe_xbar` + `vibe_icrc`
-+ `vibe_nw_adapt`). SPEC semantics
-and CR-B names are unchanged. Pin and regenerate path:
-[`pycircuit/README.md`](pycircuit/README.md).
-
-```bash
-sh scripts/pycircuit/setup_toolchain.sh
-make -C pycircuit vibe_afifo         # lands rtl/cdc/vibe_afifo.sv
-make -C pycircuit vibe_pma_bnd       # lands rtl/pma/vibe_pma_bnd.sv
-make -C pycircuit vibe_sync2         # lands rtl/cdc/vibe_sync2.sv
-make -C pycircuit vibe_rst_sync      # lands rtl/cdc/vibe_rst_sync.sv
-make -C pycircuit vibe_gear_128_160  # lands rtl/cdc/vibe_gear_128_160.sv
-make -C pycircuit vibe_gear_160_128  # lands rtl/cdc/vibe_gear_160_128.sv
-make -C pycircuit vibe_pcs_scramble  # lands rtl/pcs/vibe_pcs_scramble.sv
-make -C pycircuit vibe_ebch16        # lands rtl/pcs/vibe_ebch16.sv
-make -C pycircuit vibe_pcs_tx_cw2beat # lands rtl/pcs/vibe_pcs_tx_cw2beat.sv
-make -C pycircuit vibe_pcs_tx_amctl  # lands rtl/pcs/vibe_pcs_tx_amctl.sv
-make -C pycircuit vibe_rs128_120_enc # lands rtl/pcs/vibe_rs128_120_enc.sv
-make -C pycircuit vibe_rs128_120_dec # lands rtl/pcs/vibe_rs128_120_dec.sv
-make -C pycircuit vibe_pcs_rx_deskew # lands rtl/pcs/vibe_pcs_rx_deskew.sv
-make -C pycircuit vibe_pcs_rx_amctl_lock # lands rtl/pcs/vibe_pcs_rx_amctl_lock.sv
-make -C pycircuit vibe_pcs_rx_unpack # lands rtl/pcs/vibe_pcs_rx_unpack.sv
-make -C pycircuit vibe_pcs_tx_pack  # lands rtl/pcs/vibe_pcs_tx_pack.sv
-make -C pycircuit vibe_pcs_tx_fec   # lands rtl/pcs/vibe_pcs_tx_fec.sv
-make -C pycircuit vibe_pcs_rx_fec   # lands rtl/pcs/vibe_pcs_rx_fec.sv
-make -C pycircuit vibe_pcs_tx_g1    # lands rtl/pcs/vibe_pcs_tx_g1.sv
-make -C pycircuit vibe_bcrc         # lands rtl/dll/vibe_bcrc.sv
-make -C pycircuit vibe_dll_credit   # lands rtl/dll/vibe_dll_credit.sv
-make -C pycircuit vibe_dll_sm       # lands rtl/dll/vibe_dll_sm.sv
-make -C pycircuit vibe_dll_rx       # lands rtl/dll/vibe_dll_rx.sv
-make -C pycircuit vibe_dll_retry_ack_sm # lands rtl/dll/vibe_dll_retry_ack_sm.sv
-make -C pycircuit vibe_dll_retry_buf # lands rtl/dll/vibe_dll_retry_buf.sv
-make -C pycircuit vibe_dll_retry_req_sm # lands rtl/dll/vibe_dll_retry_req_sm.sv
-make -C pycircuit vibe_dll_tx       # lands rtl/dll/vibe_dll_tx.sv
-make -C pycircuit vibe_dll          # lands rtl/dll/vibe_dll.sv
-make -C pycircuit vibe_fecn_mark     # lands rtl/fabric/vibe_fecn_mark.sv
-make -C pycircuit vibe_vl_rr         # lands rtl/fabric/vibe_vl_rr.sv
-make -C pycircuit vibe_route_lu      # lands rtl/fabric/vibe_route_lu.sv
-make -C pycircuit vibe_port_sel      # lands rtl/fabric/vibe_port_sel.sv
-make -C pycircuit vibe_voq_egr       # lands rtl/fabric/vibe_voq_egr.sv
-make -C pycircuit vibe_saf_ing       # lands rtl/fabric/vibe_saf_ing.sv
-make -C pycircuit vibe_xbar          # lands rtl/fabric/vibe_xbar.sv
-make -C pycircuit vibe_icrc          # lands rtl/nw/vibe_icrc.sv
-make -C pycircuit vibe_nw_adapt      # lands rtl/nw/vibe_nw_adapt.sv
-```
-
 ## Compile (syntax check)
 
 ```bash
@@ -183,15 +122,16 @@ iverilog -g2012 -I rtl/common -o /tmp/vibe_ub_switch.vvp \
 
 Prior `tb/` (`ub_*`) remains in-tree but does not target this RTL and is not a source of behavior. Do not run it as the gate.
 
-## Verification (new `tb/vibe`)
+## Verification (`tb/vibe`)
 
-G1 and TP-0.3 tests live under `tb/vibe/`. They do **not** modify `rtl/`.
+TP-0.3, SPEC-0.2, and negative-scan SystemVerilog tests live under `tb/vibe/` using Icarus Verilog 12 (`iverilog`/`vvp`), Verilator (`--lint-only`), and Yosys synthesis checks.
 `rt_shortest_unimpl` is probed hierarchically (`u_fab.rt_shortest_unimpl`); it is not a top port.
 
 ```bash
-make -C tb/vibe sim              # suite + units + top + absent-feature scan
+make -C tb/vibe sim              # suite + units + top + absent-feature scan + lint
 make -C tb/vibe suite            # fabric + port_sel G1/routing
 make -C tb/vibe suite TC=tc_rt10_must_drop
+make -C tb/vibe units            # unit and loopback regression
 scripts/sim/run_vibe.sh sim
 ```
 

@@ -1,6 +1,3 @@
-// GENERATED/HAND-FINISHED from pycircuit/fabric/vibe_saf_ing.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-// Product ports and behavior match tip 4c08425b. Decision I UNFROZEN (freeze 302ac943 VOID). Path B hold.
 // AS-0.1 §8: store-and-forward. Do not present to xbar until EOP/full declared length.
 // Length not in 16–4300B → Packet Length Error, drop, irq.
 module vibe_saf_ing #(
@@ -30,10 +27,10 @@ module vibe_saf_ing #(
   logic [13:0]  plen;
   integer       dflits;
 
-  assign in_ready = (wptr + 7'd1) != rptr;
+  assign in_ready = !done && ((wptr + 7'd1) != rptr);
   assign pkt_vld  = done && (rptr != wptr);
   assign pkt_data = mem[rptr];
-  assign pkt_sop  = pkt_vld && (rptr == 7'd0 || beat_cnt == 0);
+  assign pkt_sop  = pkt_vld && (rptr == 7'd0);
   assign pkt_eop  = pkt_vld && (rptr + 7'd1 == wptr);
   assign pkt_bytes= bytes;
 
@@ -41,6 +38,11 @@ module vibe_saf_ing #(
   always @* begin
     plen   = vibe_lph_plength(vibe_nw512_flit0(in_data));
     dflits = vibe_decl_flits(plen);
+  end
+
+  always @(posedge clk) begin
+    if (in_vld && in_ready)
+      mem[wptr] <= in_data;
   end
 
   always @(posedge clk or negedge rst_n) begin
@@ -56,7 +58,6 @@ module vibe_saf_ing #(
     end else begin
       len_err <= 1'b0;
       if (in_vld && in_ready) begin
-        mem[wptr] <= in_data;
         wptr      <= wptr + 7'd1;
         if (!assembling) begin
           assembling <= 1'b1;
@@ -66,8 +67,7 @@ module vibe_saf_ing #(
           if ((dflits * 20) < VIBE_PKT_LEN_MIN || (dflits * 20) > VIBE_PKT_LEN_MAX) begin
             len_err    <= 1'b1;
             assembling <= 1'b0;
-            wptr       <= wptr; // drop: rewind
-            wptr       <= rptr;
+            wptr       <= rptr; // drop: rewind
           end else if (vibe_nw512_decl_beats(vibe_nw512_flit0(in_data)) == 8'd1) begin
             // 1-beat (≤64 B): complete on SOP so pkt_sop && pkt_eop coincide
             assembling <= 1'b0;
@@ -92,6 +92,3 @@ module vibe_saf_ing #(
     end
   end
 endmodule
-// pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// SPEC / CR-B names unchanged. Do not touch F1 ovf_l (lives in vibe_port).
-// Regenerate: make -C pycircuit vibe_saf_ing

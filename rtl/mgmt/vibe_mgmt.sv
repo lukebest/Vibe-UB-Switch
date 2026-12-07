@@ -1,6 +1,3 @@
-// GENERATED/HAND-FINISHED from pycircuit/mgmt/vibe_mgmt.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-// Product ports match tip 72e53573 / 7924cf44. Decision I UNFROZEN. Path B hold.
 // AS-0.1.2 §4/§10: mgmt — cfg_space, cna_ep, irq_agg, rst_ctl.
 // cfg_wr_cmd is 4 bits. Port Reset RW1C bits live in u_cfg (no top read pin).
 module vibe_mgmt #(
@@ -69,11 +66,17 @@ module vibe_mgmt #(
     .device_rst(device_rst), .port_rst(port_rst_hold)
   );
 
+  wire  [511:0] cna_nw_data [0:3];
+  assign mgmt_nw_data[0] = cna_nw_data[0];
+  assign mgmt_nw_data[1] = cna_nw_data[1];
+  assign mgmt_nw_data[2] = cna_nw_data[2];
+  assign mgmt_nw_data[3] = cna_nw_data[3];
+
   vibe_cna_ep u_cna (
     .clk(clk), .rst_n(rst_n), .cna(cna), .cna_written(cna_written),
     .fab_mgmt_cfg6_hit(fab_mgmt_cfg6_hit), .fab_mgmt_cfg6_data(fab_mgmt_cfg6_data),
     .mgmt_fab_cfg6_consume(mgmt_fab_cfg6_consume),
-    .mgmt_nw_data(mgmt_nw_data), .mgmt_nw_vld(mgmt_nw_vld), .mgmt_nw_ready(mgmt_nw_ready),
+    .mgmt_nw_data(cna_nw_data), .mgmt_nw_vld(mgmt_nw_vld), .mgmt_nw_ready(mgmt_nw_ready),
     .icrc_fail(icrc_fail)
   );
 
@@ -86,6 +89,3 @@ module vibe_mgmt #(
     .irq_logic(irq_logic)
   );
 endmodule
-// pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// SPEC / CR-B names unchanged. F1 ovf_l stays stock (lives in vibe_port; do not rewrite).
-// Regenerate: make -C pycircuit vibe_mgmt

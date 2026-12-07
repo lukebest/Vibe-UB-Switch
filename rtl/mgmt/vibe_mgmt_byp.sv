@@ -1,6 +1,3 @@
-// GENERATED/HAND-FINISHED from pycircuit/mgmt/vibe_mgmt_byp.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-// Product ports match tip 23718d19. Decision I UNFROZEN. Path B hold.
 // AS-0.1 §14: mgmt bypass FIFO 16×512b. Does not enter xbar.
 module vibe_mgmt_byp #(
   parameter int DEPTH = 16
@@ -16,7 +13,7 @@ module vibe_mgmt_byp #(
 );
   logic [511:0] mem [0:DEPTH-1];
   logic [4:0]   wptr, rptr;
-  assign in_ready = ((wptr + 5'd1) != rptr);
+  assign in_ready = ((wptr - rptr) < DEPTH[4:0]);
   assign out_vld  = (wptr != rptr);
   assign out_data = mem[rptr[3:0]];
   always @(posedge clk or negedge rst_n) begin
@@ -33,6 +30,3 @@ module vibe_mgmt_byp #(
     end
   end
 endmodule
-// pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// SPEC / CR-B names unchanged. Do not touch F1 ovf_l (lives in vibe_port).
-// Regenerate: make -C pycircuit vibe_mgmt_byp

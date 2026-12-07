@@ -156,11 +156,6 @@ module tc_top_smoke;
               "u_peer.u_lmsm");
       $finish;
     end
-    force u_peer.u_dll.u_crd.cells = 16'd64;
-    force dut.g_port[0].u_port.u_dll.u_crd.cells = 16'd64;
-    @(posedge clk_fab);
-    release u_peer.u_dll.u_crd.cells;
-    release dut.g_port[0].u_port.u_dll.u_crd.cells;
     force u_peer.u_lmsm.st = 5'd9;
     force dut.g_port[0].u_port.u_lmsm.st = 5'd9;
     force dut.g_port[1].u_port.u_lmsm.st = 5'd9;

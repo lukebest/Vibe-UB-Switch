@@ -1,6 +1,3 @@
-// GENERATED/HAND-FINISHED from pycircuit/fabric/vibe_fabric.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-// Product ports match tip 1ce79bfe. Decision I UNFROZEN. Path B hold.
 // AS-0.1 §8: fabric — SAF, 8 stages, route_lu, port_sel, xbar, VOQ×16 VL, vl_rr, fecn_mark.
 // Transit MUST NOT recompute ICRC. Mgmt bypass does not enter xbar.
 module vibe_fabric #(
@@ -45,8 +42,10 @@ module vibe_fabric #(
   logic         g1;
   logic [1:0]   egr [0:3];
   logic [3:0]   pdrop;
-  logic [511:0] xb_d [0:3];
+  logic [31:0]  drop_down_p [0:3];
+  wire  [511:0] xb_d [0:3];
   logic [3:0]   xb_vl_q [0:3];
+  logic [511:0] voq_rd_data [0:3];
   logic [3:0]   egr_sop;
   logic [159:0] egr_hdr_q [0:3];
   logic [511:0] cfg6_hold [0:3];
@@ -55,8 +54,18 @@ module vibe_fabric #(
   logic [3:0]   vl_sel [0:3];
   logic [3:0]   vl_ok;
   logic [5:0]   occ0 [0:3];
+  logic [5:0]   occ_rd [0:3];
   logic [15:0]  cci_m [0:3];
+  logic [3:0]   fecn_marked;
+  logic [3:0]   lu_vld_p, sel_vld_p, pdrop_act;
+  logic [2:0]   rt_st [0:3];
   integer       p;
+
+  localparam logic [2:0] RT_IDLE = 3'd0;
+  localparam logic [2:0] RT_SEL  = 3'd1;
+  localparam logic [2:0] RT_CHK  = 3'd2;
+  localparam logic [2:0] RT_FWD  = 3'd3;
+  localparam logic [2:0] RT_DROP = 3'd4;
 
   genvar gi;
   generate
@@ -80,6 +89,9 @@ module vibe_fabric #(
     if (!rst_n) begin
       for (p = 0; p < 4; p = p + 1)
         hdr_q[p] <= 160'd0;
+    end else if (device_rst) begin
+      for (p = 0; p < 4; p = p + 1)
+        hdr_q[p] <= 160'd0;
     end else begin
       for (p = 0; p < 4; p = p + 1)
         if (saf_v[p] && saf_sop[p])
@@ -97,16 +109,16 @@ module vibe_fabric #(
   vibe_route_lu #(.DEPTH(ROUTE_TABLE_DEPTH)) u_rt (
     .clk(clk), .rst_n(rst_n), .device_rst(device_rst),
     .wr_en(rt_wr_en), .wr_idx(rt_wr_idx), .wr_data(rt_wr_data),
-    .dest(dst0), .rt(rt0), .lu_vld(saf_v[0]),
+    .dest(dst0), .rt(rt0), .lu_vld(lu_vld_p[0]),
     .bitmap(bm), .drop_g1(g1)
   );
 
   vibe_port_sel u_ps (
     .clk(clk), .rst_n(rst_n),
     .bitmap(bm), .status_up(status_up), .default_bm(default_bm),
-    .rt(rt0), .drop_g1(g1), .sel_vld(saf_v[0]),
+    .rt(rt0), .drop_g1(g1), .sel_vld(sel_vld_p[0]),
     .cfg(cfg0), .src(src0), .dest(dst0), .vl(vl0),
-    .egr(egr[0]), .drop(pdrop[0]), .drop_down_cnt(drop_down_cnt)
+    .egr(egr[0]), .drop(pdrop[0]), .drop_down_cnt(drop_down_p[0])
   );
 
   // Per-ingress header parse + route for ports 1..3 (shared table via wr only on u_rt)
@@ -114,27 +126,30 @@ module vibe_fabric #(
   logic       g1_p [1:3];
   generate
     for (gi = 1; gi < 4; gi = gi + 1) begin : g_rt
+      wire [159:0] h_g = hdr[gi];
       vibe_route_lu #(.DEPTH(ROUTE_TABLE_DEPTH)) u_rti (
         .clk(clk), .rst_n(rst_n), .device_rst(device_rst),
         .wr_en(rt_wr_en), .wr_idx(rt_wr_idx), .wr_data(rt_wr_data),
-        .dest(vibe_nth_dcna(hdr[gi])),
-        .rt(vibe_lph_rt(hdr[gi])),
-        .lu_vld(saf_v[gi]),
+        .dest(vibe_nth_dcna(h_g)),
+        .rt(vibe_lph_rt(h_g)),
+        .lu_vld(lu_vld_p[gi]),
         .bitmap(bm_p[gi]), .drop_g1(g1_p[gi])
       );
       vibe_port_sel u_psi (
         .clk(clk), .rst_n(rst_n),
         .bitmap(bm_p[gi]), .status_up(status_up), .default_bm(default_bm),
-        .rt(vibe_lph_rt(hdr[gi])), .drop_g1(g1_p[gi]),
-        .sel_vld(saf_v[gi]),
-        .cfg(vibe_lph_cfg(hdr[gi])),
-        .src(vibe_nth_scna(hdr[gi])),
-        .dest(vibe_nth_dcna(hdr[gi])),
-        .vl(vibe_lph_vl(hdr[gi])),
-        .egr(egr[gi]), .drop(pdrop[gi]), .drop_down_cnt()
+        .rt(vibe_lph_rt(h_g)), .drop_g1(g1_p[gi]),
+        .sel_vld(sel_vld_p[gi]),
+        .cfg(vibe_lph_cfg(h_g)),
+        .src(vibe_nth_scna(h_g)),
+        .dest(vibe_nth_dcna(h_g)),
+        .vl(vibe_lph_vl(h_g)),
+        .egr(egr[gi]), .drop(pdrop[gi]), .drop_down_cnt(drop_down_p[gi])
       );
     end
   endgenerate
+
+  assign drop_down_cnt = drop_down_p[0] + drop_down_p[1] + drop_down_p[2] + drop_down_p[3];
 
   // FS-0.2.3 + AS-0.1 G1 named signals (architecture-chosen):
   //   rt_shortest_unimpl : 32-bit saturating (does not wrap)
@@ -155,7 +170,11 @@ module vibe_fabric #(
   wire [2:0] g1_inc = {2'b0, g1_evt[0]} + {2'b0, g1_evt[1]} +
                       {2'b0, g1_evt[2]} + {2'b0, g1_evt[3]};
   always @(posedge clk or negedge rst_n) begin
-    if (!rst_n || device_rst) begin
+    if (!rst_n) begin
+      rt_shortest_unimpl <= 32'd0;
+      g1_drain           <= 4'd0;
+      g1_seen            <= 4'd0;
+    end else if (device_rst) begin
       rt_shortest_unimpl <= 32'd0;
       g1_drain           <= 4'd0;
       g1_seen            <= 4'd0;
@@ -181,30 +200,27 @@ module vibe_fabric #(
 
   // CFG6: terminate only if us / NLP=1 / opcode 0x10 targeting us (AS-0.1 §9).
   // Non-term CFG6 must take the xbar like CFG3/4/5/7/9. Do not flood.
-  // Split from saf_r so xbar ready (xb_in_r) is not in the same combo
-  // process as fab_mgmt_cfg6_hit / x_in_v (false UNOPTFLAT loop).
   logic [3:0] cfg6_term, cfg6_drain, cfg6_seen;
+  assign fab_mgmt_cfg6_data[0] = saf_sop[0] ? saf_d[0] : cfg6_hold[0];
+  assign fab_mgmt_cfg6_data[1] = saf_sop[1] ? saf_d[1] : cfg6_hold[1];
+  assign fab_mgmt_cfg6_data[2] = saf_sop[2] ? saf_d[2] : cfg6_hold[2];
+  assign fab_mgmt_cfg6_data[3] = saf_sop[3] ? saf_d[3] : cfg6_hold[3];
   always @* begin
     for (p = 0; p < 4; p = p + 1) begin
       cfg6_term[p] = saf_v[p] &&
                      (vibe_lph_cfg(hdr[p]) == 4'd6) &&
                      vibe_cfg6_should_term(cna_written, cna, hdr[p]);
-      fab_mgmt_cfg6_hit[p]  = cfg6_term[p] || cfg6_drain[p];
-      fab_mgmt_cfg6_data[p] = saf_sop[p] ? saf_d[p] : cfg6_hold[p];
-    end
-  end
-
-  // Drain G1 drops and terminate-CFG6; non-term CFG6 uses xbar ready.
-  always @* begin
-    for (p = 0; p < 4; p = p + 1) begin
-      saf_r[p]     = g1_evt[p] || g1_drain[p] || pdrop[p] ||
-                     cfg6_term[p] || cfg6_drain[p] ||
-                     (xb_in_r[p] && !g1_comb[p] && !fab_mgmt_cfg6_hit[p]);
+      fab_mgmt_cfg6_hit[p] = cfg6_term[p] || cfg6_drain[p];
     end
   end
 
   always @(posedge clk or negedge rst_n) begin
-    if (!rst_n || device_rst) begin
+    if (!rst_n) begin
+      cfg6_drain <= 4'd0;
+      cfg6_seen  <= 4'd0;
+      for (p = 0; p < 4; p = p + 1)
+        cfg6_hold[p] <= 512'd0;
+    end else if (device_rst) begin
       cfg6_drain <= 4'd0;
       cfg6_seen  <= 4'd0;
       for (p = 0; p < 4; p = p + 1)
@@ -230,11 +246,71 @@ module vibe_fabric #(
     end
   end
 
-  logic [3:0] x_in_v;
+  // Align 2-cycle route_lu + port_sel pipeline before presenting beat 0 to xbar.
+  logic [3:0] fwd_sop, x_in_v;
+  always @* begin
+    for (p = 0; p < 4; p = p + 1) begin
+      fwd_sop[p]   = saf_v[p] && saf_sop[p] && !g1_comb[p] && !g1_drain[p] &&
+                     !cfg6_term[p] && !cfg6_drain[p];
+      lu_vld_p[p]  = 1'b0;
+      sel_vld_p[p] = 1'b0;
+      pdrop_act[p] = 1'b0;
+      x_in_v[p]    = 1'b0;
+      case (rt_st[p])
+        RT_IDLE: if (fwd_sop[p]) lu_vld_p[p] = 1'b1;
+        RT_SEL:  sel_vld_p[p] = 1'b1;
+        RT_CHK: begin
+          if (pdrop[p]) pdrop_act[p] = saf_v[p];
+          else          x_in_v[p]    = saf_v[p];
+        end
+        RT_FWD:  x_in_v[p]    = saf_v[p];
+        RT_DROP: pdrop_act[p] = saf_v[p];
+        default: ;
+      endcase
+    end
+  end
+
   always @* begin
     for (p = 0; p < 4; p = p + 1)
-      x_in_v[p] = saf_v[p] && !pdrop[p] && !fab_mgmt_cfg6_hit[p] &&
-                  !g1_comb[p] && !g1_drain[p];
+      saf_r[p] = g1_evt[p] || g1_drain[p] || pdrop_act[p] ||
+                 cfg6_term[p] || cfg6_drain[p] || (xb_in_r[p] && x_in_v[p]);
+  end
+
+  always @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      for (p = 0; p < 4; p = p + 1)
+        rt_st[p] <= RT_IDLE;
+    end else if (device_rst) begin
+      for (p = 0; p < 4; p = p + 1)
+        rt_st[p] <= RT_IDLE;
+    end else begin
+      for (p = 0; p < 4; p = p + 1) begin
+        case (rt_st[p])
+          RT_IDLE: if (fwd_sop[p]) rt_st[p] <= RT_SEL;
+          RT_SEL:  rt_st[p] <= RT_CHK;
+          RT_CHK: begin
+            if (!saf_v[p]) begin
+              rt_st[p] <= RT_IDLE;
+            end else if (pdrop[p]) begin
+              if (saf_eop[p]) rt_st[p] <= RT_IDLE;
+              else            rt_st[p] <= RT_DROP;
+            end else begin
+              if (xb_in_r[p] && saf_eop[p]) rt_st[p] <= RT_IDLE;
+              else                          rt_st[p] <= RT_FWD;
+            end
+          end
+          RT_FWD: begin
+            if (!saf_v[p] || (xb_in_r[p] && saf_eop[p]))
+              rt_st[p] <= RT_IDLE;
+          end
+          RT_DROP: begin
+            if (!saf_v[p] || saf_eop[p])
+              rt_st[p] <= RT_IDLE;
+          end
+          default: rt_st[p] <= RT_IDLE;
+        endcase
+      end
+    end
   end
 
   vibe_xbar u_xbar (
@@ -251,44 +327,55 @@ module vibe_fabric #(
         xb_vl_q[p]   <= 4'd0;
         egr_hdr_q[p] <= 160'd0;
       end
+    end else if (device_rst) begin
+      for (p = 0; p < 4; p = p + 1) begin
+        xb_vl_q[p]   <= 4'd0;
+        egr_hdr_q[p] <= 160'd0;
+      end
     end else begin
       for (p = 0; p < 4; p = p + 1) begin
         if (xb_v[p] && xb_sop[p])
-          xb_vl_q[p] <= vibe_lph_vl(vibe_nw512_flit0(xb_d[p]));
+          xb_vl_q[p] <= {xb_d[p][367:365], xb_d[p][352]};
         if (vl_ok[p] && egr_sop[p])
-          egr_hdr_q[p] <= vibe_nw512_flit0(fab_nw_data[p]);
+          egr_hdr_q[p] <= voq_rd_data[p][511:352];
       end
     end
   end
 
   generate
     for (gi = 0; gi < 4; gi = gi + 1) begin : g_egr
+      wire [511:0] xb_d_g     = xb_d[gi];
+      wire [3:0]   xb_wr_vl_g = xb_sop[gi] ? {xb_d_g[367:365], xb_d_g[352]} : xb_vl_q[gi];
+      wire [511:0] voq_rd_g;
+      wire [15:0]  fecn_cci_in_g;
+
       vibe_voq_egr #(.DEPTH(VIBE_VOQ_DEPTH)) u_voq (
         .clk(clk), .rst_n(rst_n),
-        .wr_vl(xb_sop[gi] ? vibe_lph_vl(vibe_nw512_flit0(xb_d[gi])) : xb_vl_q[gi]),
-        .wr_en(xb_v[gi]), .wr_data(xb_d[gi]),
+        .wr_vl(xb_wr_vl_g),
+        .wr_en(xb_v[gi]), .wr_data(xb_d_g),
         .wr_sop(xb_sop[gi]), .wr_eop(xb_eop[gi]), .wr_ready(xb_r[gi]),
         .rd_vl(vl_sel[gi]), .rd_en(fab_nw_ready[gi] && vl_ok[gi]),
-        .rd_data(fab_nw_data[gi]), .rd_sop(egr_sop[gi]), .rd_eop(),
-        .nonempty(ne[gi]), .occ_vl0(occ0[gi]),
+        .rd_data(voq_rd_g), .rd_sop(egr_sop[gi]), .rd_eop(),
+        .nonempty(ne[gi]), .occ_vl0(occ0[gi]), .occ_rd(occ_rd[gi]),
         .deadlock_drop(deadlock_drop[gi]), .deadlock_cnt()
       );
+      assign voq_rd_data[gi] = voq_rd_g;
       vibe_vl_rr u_rr (
         .clk(clk), .rst_n(rst_n), .nonempty(ne[gi]),
         .grant(fab_nw_ready[gi] && vl_ok[gi]),
         .vl_sel(vl_sel[gi]), .valid(vl_ok[gi])
       );
+      assign fecn_cci_in_g = egr_sop[gi] ? voq_rd_g[431:416] : egr_hdr_q[gi][79:64];
       vibe_fecn_mark #(.FECN_WM(VIBE_FECN_WM)) u_fecn (
-        .cci_in(vibe_nth_cci(egr_sop[gi] ? vibe_nw512_flit0(fab_nw_data[gi])
-                                         : egr_hdr_q[gi])),
-        .voq_occ(occ0[gi]),
+        .cci_in(fecn_cci_in_g),
+        .voq_occ(occ_rd[gi]),
         .cci_out(cci_m[gi]),
-        .marked()
+        .marked(fecn_marked[gi])
       );
+      assign fab_nw_data[gi] = (egr_sop[gi] && fecn_marked[gi]) ?
+                               {voq_rd_g[511:432], cci_m[gi], voq_rd_g[415:0]} :
+                               voq_rd_g;
       assign fab_nw_vld[gi] = vl_ok[gi];
     end
   endgenerate
 endmodule
-// pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// SPEC / CR-B names unchanged. F1 ovf_l stays stock (lives in vibe_port; do not rewrite).
-// Regenerate: make -C pycircuit vibe_fabric

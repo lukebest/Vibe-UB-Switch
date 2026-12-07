@@ -1,10 +1,4 @@
-// GENERATED/HAND-FINISHED from pycircuit/pma/vibe_pma_bnd.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-//            pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// Product ports match tip afcc2162. Decision I UNFROZEN. Path B hold.
-// SPEC / CR-B names unchanged. Do not touch F1 ovf_l (lives in vibe_port).
 // Idle: ITU-T O.150 PRBS31 (SPEC §4.4 / CR-PMA-IDLE-PRBS31). No PMA_IDLE_MARK.
-// Regenerate: make -C pycircuit vibe_pma_bnd
 //
 // AS-0.1 §3 / SPEC §4.4: product PMA boundary. No extra handshake. No PMA ready.
 // Slice: [127:0]=lane0, [255:128]=lane1, [383:256]=lane2, [511:384]=lane3.
@@ -56,7 +50,7 @@ module vibe_pma_bnd (
       t = s;
       for (i = 0; i < 128; i = i + 1) begin
         prbs31_word[i] = t[0];
-        t = prbs31_step(t);
+        t = {t[29:0], t[30] ^ t[27]};
       end
     end
   endfunction
@@ -68,7 +62,7 @@ module vibe_pma_bnd (
     begin
       t = s;
       for (i = 0; i < 128; i = i + 1)
-        t = prbs31_step(t);
+        t = {t[29:0], t[30] ^ t[27]};
       prbs31_adv128 = t;
     end
   endfunction
@@ -109,12 +103,8 @@ module vibe_pma_bnd (
 
   function automatic prbs31_word_ok;
     input [127:0] w;
-    integer       i;
     begin
-      prbs31_word_ok = 1'b1;
-      for (i = 31; i < 128; i = i + 1)
-        if (w[i] != (w[i-31] ^ w[i-28]))
-          prbs31_word_ok = 1'b0;
+      prbs31_word_ok = (w[127:31] == (w[96:0] ^ w[99:3]));
     end
   endfunction
 

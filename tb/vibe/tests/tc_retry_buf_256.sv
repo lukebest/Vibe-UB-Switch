@@ -10,9 +10,11 @@ module tc_retry_buf_256;
   always #1 clk = ~clk;
   vibe_dll_retry_buf u_b (
     .clk(clk), .rst_n(rst_n), .port_rst(port_rst), .link_up(link_up),
-    .wr_en(wr_en), .is_null(is_null), .is_retry(is_retry), .wr_flit(wr_flit),
-    .send_size(send_size), .ack_rel(ack_rel), .rel_size(rel_size), .rd_ptr_i(rd_ptr_i),
-    .rd_flit(rd_flit), .wr_ptr(wr_ptr), .tail_ptr(tail_ptr), .rcv_ptr(rcv_ptr),
+    .wr_en(wr_en), .wr4_en(1'b0), .is_null(is_null), .is_retry(is_retry),
+    .wr_flit(wr_flit), .wr_beat(640'd0),
+    .send_size(send_size), .ack_rel(ack_rel), .rel_size(rel_size),
+    .set_rcv_ptr(1'b0), .rcv_ptr_in(8'd0), .rd_ptr_i(rd_ptr_i),
+    .rd_flit(rd_flit), .rd_beat(), .wr_ptr(wr_ptr), .tail_ptr(tail_ptr), .rcv_ptr(rcv_ptr),
     .num_free(num_free), .proto_err(proto_err), .can_send(can_send)
   );
   initial begin

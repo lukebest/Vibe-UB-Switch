@@ -3,7 +3,7 @@
 # Exit 0 if none of the forbidden identifiers appear as RTL module/port names.
 set -euo pipefail
 RTL="${1:?rtl dir}"
-LOG_OK=1
+FAIL=0
 
 absent() {
   local name="$1"
@@ -37,7 +37,7 @@ absent optical 'optical_pma|OPTICAL_PMA|qdlws_optical|ST_OPTICAL'
 # Dijkstra / shortest-path routing must not exist (G1).
 if grep -RIn --include='*.sv' -E 'dijkstra|shortest_path|path_cost' "$RTL" | grep -v 'unimpl' >/dev/null; then
   echo "FAIL neg_no_dijkstra: shortest-path RTL found"
-  LOG_OK=0
+  FAIL=1
 else
   echo "PASS neg_no_dijkstra"
 fi
@@ -50,10 +50,10 @@ if [ -d "$TB_VIBE" ]; then
   if [ -n "$rd_hits" ]; then
     echo "FAIL neg_no_cfg_rd: TB still wiggles cfg_rd_*"
     echo "$rd_hits" | head -20
-    LOG_OK=0
+    FAIL=1
   else
     echo "PASS neg_no_cfg_rd (no cfg_rd_* in TB)"
   fi
 fi
 
-exit $LOG_OK
+exit $FAIL

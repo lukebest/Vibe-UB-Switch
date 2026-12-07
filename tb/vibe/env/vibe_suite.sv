@@ -32,7 +32,7 @@ module vibe_suite;
   // CFG6 unit (cna_ep) — fabric fab_mgmt_cfg6_hit is combo on stuck SAF
   logic [3:0]   c6_hit, c6_cons, c6_rready, c6_rvld;
   logic [511:0] c6_data [0:3];
-  logic [511:0] c6_reply [0:3];
+  wire  [511:0] c6_reply [0:3];
   logic [15:0]  c6_cna;
   logic         c6_written, c6_icrc;
   integer       ci;
@@ -540,65 +540,98 @@ module vibe_suite;
   // Extra locked: CFG6 terminate vs forward
   // -------------------------------------------------------------------------
   task automatic tc_cfg6_term_vs_fwd;
-    integer term_us, term_nlp, term_opc, fwd_miss, fwd_opc_nous, unw;
+    integer term_us, term_nlp, term_opc, fwd_miss, fwd_opc_nous, unw, cyc;
     begin
       $display("=== tc_cfg6_term_vs_fwd ===");
       // Clocked cna_ep pulses so +DUMP shows 本CNA / NLP / opc 0x10 vs FORWARD.
-      // 1) 本CNA (DCNA==written CNA)
+      // 1) 本CNA (DCNA==written CNA, valid ICRC)
       c6_cna = 16'h1111; c6_written = 1'b1; c6_hit = 4'd0;
-      c6_data[0] = vibe_tb_mk_beat(vibe_tb_mk_flit(
-          4'd6, 2'b00, 4'd0, 16'h2, 16'h1111, vibe_tb_plen_nflit(5),
+      c6_data[0] = vibe_tb_mk_cfg6_beat(vibe_tb_mk_flit(
+          4'd6, 2'b00, 4'd0, 16'h2, 16'h1111, vibe_tb_plen_nflit(1),
           16'd0, 8'd0, 3'd0, 8'd0));
-      @(posedge h.clk);
+      @(negedge h.clk);
       c6_hit[0] = 1'b1;
+      #1;
+      term_us = c6_cons[0];
       @(posedge h.clk);
-      term_us = c6_cons[0] && c6_rvld[0];
+      @(negedge h.clk);
       c6_hit[0] = 1'b0;
-      @(posedge h.clk);
+      cyc = 0;
+      while (!c6_rvld[0] && cyc < 40) begin
+        @(posedge h.clk);
+        cyc = cyc + 1;
+      end
+      term_us = term_us && c6_rvld[0];
+      repeat (2) @(posedge h.clk);
       // 2) NLP=1 enumerate: terminate even if DCNA is not us (AS-0.1 §9)
-      c6_data[0] = vibe_tb_mk_beat(vibe_tb_mk_flit(
-          4'd6, 2'b00, 4'd0, 16'h2, 16'h2222, vibe_tb_plen_nflit(5),
+      c6_data[0] = vibe_tb_mk_cfg6_beat(vibe_tb_mk_flit(
+          4'd6, 2'b00, 4'd0, 16'h2, 16'h2222, vibe_tb_plen_nflit(1),
           16'd0, 8'd0, 3'd1, 8'd0));
+      @(negedge h.clk);
       c6_hit[0] = 1'b1;
-      @(posedge h.clk);
+      #1;
       term_nlp = c6_cons[0];
-      c6_hit[0] = 1'b0;
       @(posedge h.clk);
+      @(negedge h.clk);
+      c6_hit[0] = 1'b0;
+      cyc = 0;
+      while (!c6_rvld[0] && cyc < 40) begin
+        @(posedge h.clk);
+        cyc = cyc + 1;
+      end
+      repeat (2) @(posedge h.clk);
       // 3) opcode 0x10 targeting us
-      c6_data[0] = vibe_tb_mk_beat(vibe_tb_mk_flit(
-          4'd6, 2'b00, 4'd0, 16'h2, 16'h1111, vibe_tb_plen_nflit(5),
+      c6_data[0] = vibe_tb_mk_cfg6_beat(vibe_tb_mk_flit(
+          4'd6, 2'b00, 4'd0, 16'h2, 16'h1111, vibe_tb_plen_nflit(1),
           16'd0, 8'd0, 3'd0, 8'h10));
+      @(negedge h.clk);
       c6_hit[0] = 1'b1;
-      @(posedge h.clk);
+      #1;
       term_opc = c6_cons[0];
+      @(posedge h.clk);
+      @(negedge h.clk);
       c6_hit[0] = 1'b0;
-      @(posedge h.clk);
+      cyc = 0;
+      while (!c6_rvld[0] && cyc < 40) begin
+        @(posedge h.clk);
+        cyc = cyc + 1;
+      end
+      repeat (2) @(posedge h.clk);
       // 4) opcode 0x10 not targeting us → FORWARD
-      c6_data[0] = vibe_tb_mk_beat(vibe_tb_mk_flit(
-          4'd6, 2'b00, 4'd0, 16'h2, 16'h2222, vibe_tb_plen_nflit(5),
+      c6_data[0] = vibe_tb_mk_cfg6_beat(vibe_tb_mk_flit(
+          4'd6, 2'b00, 4'd0, 16'h2, 16'h2222, vibe_tb_plen_nflit(1),
           16'd0, 8'd0, 3'd0, 8'h10));
+      @(negedge h.clk);
       c6_hit[0] = 1'b1;
-      @(posedge h.clk);
+      #1;
       fwd_opc_nous = !c6_cons[0];
+      @(posedge h.clk);
+      @(negedge h.clk);
       c6_hit[0] = 1'b0;
       @(posedge h.clk);
       // 5) else FORWARD (DCNA!=CNA, NLP=0, opc!=0x10)
-      c6_data[0] = vibe_tb_mk_beat(vibe_tb_mk_flit(
-          4'd6, 2'b00, 4'd0, 16'h2, 16'h2222, vibe_tb_plen_nflit(5),
+      c6_data[0] = vibe_tb_mk_cfg6_beat(vibe_tb_mk_flit(
+          4'd6, 2'b00, 4'd0, 16'h2, 16'h2222, vibe_tb_plen_nflit(1),
           16'd0, 8'd0, 3'd0, 8'd0));
+      @(negedge h.clk);
       c6_hit[0] = 1'b1;
-      @(posedge h.clk);
+      #1;
       fwd_miss = !c6_cons[0];
+      @(posedge h.clk);
+      @(negedge h.clk);
       c6_hit = 4'd0;
       @(posedge h.clk);
       // 6) CNA not written: 本CNA must not match
       c6_written = 1'b0; c6_cna = 16'h1111;
-      c6_data[0] = vibe_tb_mk_beat(vibe_tb_mk_flit(
-          4'd6, 2'b00, 4'd0, 16'h2, 16'h1111, vibe_tb_plen_nflit(5),
+      c6_data[0] = vibe_tb_mk_cfg6_beat(vibe_tb_mk_flit(
+          4'd6, 2'b00, 4'd0, 16'h2, 16'h1111, vibe_tb_plen_nflit(1),
           16'd0, 8'd0, 3'd0, 8'd0));
+      @(negedge h.clk);
       c6_hit[0] = 1'b1;
-      @(posedge h.clk);
+      #1;
       unw = !c6_cons[0];
+      @(posedge h.clk);
+      @(negedge h.clk);
       c6_hit = 4'd0;
       @(posedge h.clk);
       h.tb_reset();

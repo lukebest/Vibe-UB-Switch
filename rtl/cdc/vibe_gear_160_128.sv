@@ -1,10 +1,3 @@
-// GENERATED/HAND-FINISHED from pycircuit/cdc/vibe_gear_160_128.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-//            pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// Product ports and behavior match tip b0ee1880. Decision I UNFROZEN (freeze 302ac943 VOID). Path B hold.
-// SPEC / CR-B names unchanged. Do not touch F1 ovf_l (lives in vibe_port).
-// Regenerate: make -C pycircuit vibe_gear_160_128
-//
 // AS-0.1 §5 T7: TX read-domain 160→128 residue gearbox. 4×160 = 5×128.
 module vibe_gear_160_128 (
   input  logic         clk,

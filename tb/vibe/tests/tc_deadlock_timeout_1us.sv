@@ -18,10 +18,12 @@ module tc_deadlock_timeout_1us;
     .wr_vl(wr_vl), .wr_en(wr_en), .wr_data(wr_data),
     .wr_sop(wr_sop), .wr_eop(wr_eop), .wr_ready(wr_ready),
     .rd_vl(rd_vl), .rd_en(rd_en), .rd_data(rd_data), .rd_sop(rd_sop), .rd_eop(rd_eop),
-    .nonempty(nonempty), .occ_vl0(occ_vl0),
+    .nonempty(nonempty), .occ_vl0(occ_vl0), .occ_rd(),
     .deadlock_drop(deadlock_drop), .deadlock_cnt(deadlock_cnt)
   );
-  wire [10:0] wav_age00 = u_v.age[0][0];  // VOQ age, not credit `to`
+  wire [15:0] wav_elap0 = u_v.cyc_cnt - u_v.g_ts[0].ts[0];
+  wire [10:0] wav_age00 = (nonempty[0] && (wav_elap0 < VIBE_US_CYC[15:0])) ?
+                          (VIBE_US_CYC[10:0] - wav_elap0[10:0]) : 11'd0;  // VOQ age, not credit `to`
 
   initial begin
     if ($test$plusargs("DUMP") || $test$plusargs("VCD")) begin

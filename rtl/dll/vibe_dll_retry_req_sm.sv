@@ -1,6 +1,3 @@
-// GENERATED/HAND-FINISHED from pycircuit/dll/vibe_dll_retry_req_sm.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-// Product ports and behavior match tip 4f701bd1. Decision I UNFROZEN (freeze 302ac943 VOID). Path B hold.
 // AS-0.1 §12 RETRY_REQ_SM: NORMAL, REQ, WAIT, RETRAIN, ERROR.
 module vibe_dll_retry_req_sm #(
   parameter int RETRY_WAIT_CYC = 12500
@@ -12,6 +9,7 @@ module vibe_dll_retry_req_sm #(
   input  logic       start_retry,   // FEC/BCRC fail Go-Back-N
   input  logic       phy_retrain,
   input  logic       wait_done_ack,
+  input  logic       tx_step,
   output logic [2:0] state,
   output logic       drop_data,     // REQ|WAIT drop data
   output logic       retrain_req,
@@ -53,6 +51,7 @@ module vibe_dll_retry_req_sm #(
       st        <= ST_N;
       num_retry <= 4'd0;
       num_phy   <= 3'd0;
+      wtmr      <= 24'd0;
       burst     <= 6'd0;
     end else begin
       case (st)
@@ -60,7 +59,7 @@ module vibe_dll_retry_req_sm #(
           st    <= ST_Q;
           burst <= 6'd0;
         end
-        ST_Q: begin
+        ST_Q: if (tx_step) begin
           if (burst == 6'd32) begin
             num_retry <= num_retry + 4'd1;
             if ((num_retry + 4'd1) == VIBE_NUM_RETRY[3:0] || phy_retrain)
@@ -73,8 +72,10 @@ module vibe_dll_retry_req_sm #(
             burst <= burst + 6'd1;
         end
         ST_W: begin
-          if (wait_done_ack) st <= ST_N;
-          else if (wtmr == 0) begin
+          if (wait_done_ack) begin
+            st        <= ST_N;
+            num_retry <= 4'd0;
+          end else if (wtmr == 24'd0) begin
             st    <= ST_Q;
             burst <= 6'd0;
           end else
@@ -95,6 +96,3 @@ module vibe_dll_retry_req_sm #(
     end
   end
 endmodule
-// pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// SPEC / CR-B names unchanged. Do not touch F1 ovf_l (lives in vibe_port).
-// Regenerate: make -C pycircuit vibe_dll_retry_req_sm

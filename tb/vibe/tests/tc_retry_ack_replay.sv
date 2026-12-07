@@ -9,7 +9,7 @@ module tc_retry_ack_replay;
   always #1 clk = ~clk;
   vibe_dll_retry_ack_sm u_a (
     .clk(clk), .rst_n(rst_n), .port_rst(port_rst),
-    .start_ack(start_ack), .wr_ptr(wr_ptr), .rcv_ptr(rcv_ptr),
+    .start_ack(start_ack), .tx_step(1'b1), .wr_ptr(wr_ptr), .rcv_ptr(rcv_ptr),
     .state(state), .send_idle(send_idle), .send_ack(send_ack),
     .replay(replay), .rd_ptr(rd_ptr)
   );

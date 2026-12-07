@@ -1,6 +1,3 @@
-// GENERATED/HAND-FINISHED from pycircuit/dll/vibe_dll_retry_buf.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-// Product ports and behavior match tip eac12a8b. Decision I UNFROZEN (freeze 302ac943 VOID). Path B hold.
 // AS-0.1 §12: retry_buf depth 256 FS-must. Null and Retry blocks do not enter.
 // NumFreeBuf+ReleaseSize>256 → DL Protocol Error.
 module vibe_dll_retry_buf (
@@ -9,14 +6,19 @@ module vibe_dll_retry_buf (
   input  logic         port_rst,
   input  logic         link_up,
   input  logic         wr_en,
+  input  logic         wr4_en,
   input  logic         is_null,
   input  logic         is_retry,
   input  logic [159:0] wr_flit,
+  input  logic [639:0] wr_beat,
   input  logic [7:0]   send_size,
   input  logic         ack_rel,
   input  logic [7:0]   rel_size,
+  input  logic         set_rcv_ptr,
+  input  logic [7:0]   rcv_ptr_in,
   input  logic [7:0]   rd_ptr_i,
   output logic [159:0] rd_flit,
+  output logic [639:0] rd_beat,
   output logic [7:0]   wr_ptr,
   output logic [7:0]   tail_ptr,
   output logic [7:0]   rcv_ptr,
@@ -36,6 +38,29 @@ module vibe_dll_retry_buf (
   assign num_free = freeb;
   assign can_send = (freeb >= {1'b0, send_size});
   assign rd_flit  = mem[rd_ptr_i];
+  assign rd_beat  = {mem[rd_ptr_i],
+                     mem[rd_ptr_i + 8'd1],
+                     mem[rd_ptr_i + 8'd2],
+                     mem[rd_ptr_i + 8'd3]};
+
+  wire do_wr4 = wr4_en && !is_null && !is_retry && (freeb >= 9'd4);
+  wire do_wr1 = !do_wr4 && wr_en && !is_null && !is_retry && can_send;
+  wire [8:0] wr_dec  = do_wr4 ? 9'd4 : (do_wr1 ? 9'd1 : 9'd0);
+  wire [8:0] rel_inc = ack_rel ? {1'b0, rel_size} : 9'd0;
+  wire [9:0] next_free_chk = {1'b0, freeb} - {1'b0, wr_dec} + {1'b0, rel_inc};
+
+  always @(posedge clk) begin
+    if (!port_rst && link_up) begin
+      if (do_wr4) begin
+        mem[wrp]        <= wr_beat[639:480];
+        mem[wrp + 8'd1] <= wr_beat[479:320];
+        mem[wrp + 8'd2] <= wr_beat[319:160];
+        mem[wrp + 8'd3] <= wr_beat[159:0];
+      end else if (do_wr1) begin
+        mem[wrp] <= wr_flit;
+      end
+    end
+  end
 
   always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
@@ -50,23 +75,25 @@ module vibe_dll_retry_buf (
       rcv       <= 8'd0;
       freeb     <= 9'd256;
     end else begin
-      if (wr_en && !is_null && !is_retry && can_send) begin
-        mem[wrp] <= wr_flit;
-        wrp      <= wrp + 8'd1;
-        freeb    <= freeb - 9'd1;
+      if (do_wr4) begin
+        wrp <= wrp + 8'd4;
+      end else if (do_wr1) begin
+        wrp <= wrp + 8'd1;
       end
-      if (ack_rel) begin
-        if (freeb + {1'b0, rel_size} > 9'd256)
-          proto_err <= 1'b1;
-        else begin
-          freeb <= freeb + {1'b0, rel_size};
-          tail  <= tail + rel_size;
-          rcv   <= rcv + rel_size;
-        end
+
+      if (set_rcv_ptr)
+        rcv <= rcv_ptr_in;
+      else if (ack_rel && (next_free_chk <= 10'd256))
+        rcv <= tail + rel_size;
+
+      if (ack_rel && (next_free_chk > 10'd256)) begin
+        proto_err <= 1'b1;
+        freeb     <= freeb - wr_dec;
+      end else begin
+        freeb     <= next_free_chk[8:0];
+        if (ack_rel)
+          tail <= tail + rel_size;
       end
     end
   end
 endmodule
-// pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// SPEC / CR-B names unchanged. Do not touch F1 ovf_l (lives in vibe_port).
-// Regenerate: make -C pycircuit vibe_dll_retry_buf
