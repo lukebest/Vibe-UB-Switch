@@ -33,13 +33,13 @@ module vibe_fabric_harness (
 
   logic [511:0] nw_fab_data [0:3];
   logic [3:0]   nw_fab_vld;
-  logic [511:0] fab_nw_data [0:3];
+  wire  [511:0] fab_nw_data [0:3];
   logic [3:0]   fab_nw_ready;
   logic [31:0]  drop_down;
   logic [3:0]   deadlock_drop;
   logic [3:0]   fab_mgmt_cfg6_hit, mgmt_fab_cfg6_consume;
-  logic [511:0] fab_mgmt_cfg6_data [0:3];
-  logic [511:0] reply_d [0:3];
+  wire  [511:0] fab_mgmt_cfg6_data [0:3];
+  wire  [511:0] reply_d [0:3];
   logic [3:0]   reply_v, reply_r;
 
   logic         saw_drop_g1;
@@ -152,13 +152,6 @@ module vibe_fabric_harness (
       tb_cycles(4);
       rst_n = 1'b1;
       tb_cycles(4);
-      // Icarus: vibe_lph_vl(vibe_nw512_flit0(xb_d)) on VOQ wr_vl combo-feeds
-      // xbar out_ready and delta-storms on the first RT=00 xbar grant.
-      // Pin wr_vl so Overlay B forward TCs can score x_in_v / SAF headers.
-      force u_fab.g_egr[0].u_voq.wr_vl = 4'd0;
-      force u_fab.g_egr[1].u_voq.wr_vl = 4'd0;
-      force u_fab.g_egr[2].u_voq.wr_vl = 4'd0;
-      force u_fab.g_egr[3].u_voq.wr_vl = 4'd0;
       tb_clr_mon;
     end
   endtask

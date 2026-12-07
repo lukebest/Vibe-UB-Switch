@@ -1,10 +1,3 @@
-// GENERATED/HAND-FINISHED from pycircuit/pcs/vibe_pcs_tx_fec.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-//            pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// Product ports and behavior match tip 6fa0ff52. Decision I UNFROZEN (freeze 302ac943 VOID). Path B hold.
-// SPEC / CR-B names unchanged. Do not touch F1 ovf_l (lives in vibe_port).
-// Regenerate: make -C pycircuit vibe_pcs_tx_fec
-//
 // AS-0.1 §5 T3: two RS(128,120) interleaved. T=4 default / T=2 / bypass.
 // Bypass skips encoder, still 6-flit align.
 module vibe_pcs_tx_fec (
@@ -84,9 +77,7 @@ module vibe_pcs_tx_fec (
       end else if (win_vld && win_ready && have0 && !have1) begin
         w1    <= win_data;
         have1 <= 1'b1;
-        if (bypass) begin
-          cwa <= {win_data, 64'd0}; // second window later
-        end else begin
+        if (!bypass) begin
           enc_a_start <= 1'b1;
           enc_b_start <= 1'b1;
           enc_go      <= 1'b1;
@@ -139,6 +130,3 @@ module vibe_pcs_tx_fec (
     end
   end
 endmodule
-// pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// SPEC / CR-B names unchanged. Do not touch F1 ovf_l (lives in vibe_port).
-// Regenerate: make -C pycircuit vibe_pcs_tx_fec

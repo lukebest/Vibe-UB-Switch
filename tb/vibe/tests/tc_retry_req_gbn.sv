@@ -11,6 +11,7 @@ module tc_retry_req_gbn;
   vibe_dll_retry_req_sm #(.RETRY_WAIT_CYC(4)) u_r (
     .clk(clk), .rst_n(rst_n), .port_rst(port_rst), .device_rst(device_rst),
     .start_retry(start_retry), .phy_retrain(phy_retrain), .wait_done_ack(wait_done_ack),
+    .tx_step(1'b1),
     .state(state), .drop_data(drop_data), .retrain_req(retrain_req),
     .retry_error(retry_error), .send_idle(send_idle), .send_req(send_req),
     .send_cnt(send_cnt)

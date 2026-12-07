@@ -1,5 +1,5 @@
 // TB golden for PMA pin-idle PRBS31 (SPEC §4.4 / CR-PMA-IDLE-PRBS31).
-// Matches rtl/pma/vibe_pma_bnd.sv and pycircuit/pma/prbs31.py:
+// Matches rtl/pma/vibe_pma_bnd.sv:
 //   poly x^31+x^28+1, step {s[29:0], s[30]^s[27]},
 //   per-lane seed {27'd1, lid[1:0], 2'b01}.
 // No PMA_IDLE_MARK XOR. Do not use PCS scramble(0) PRBS23 as idle.

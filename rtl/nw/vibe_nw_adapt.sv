@@ -1,6 +1,3 @@
-// GENERATED/HAND-FINISHED from pycircuit/nw/vibe_nw_adapt.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-// Product ports and behavior match tip 8c0057ab. Decision I UNFROZEN (freeze 302ac943 VOID). Path B hold.
 // AS-0.1 §3/§5 T0 / §8 / FS-0.2.7: 512b NW vld/ready. LinkReady in ready (U21).
 // Mgmt reply injects on ingress TX before nw_adapt_tx, priority over VOQ.
 module vibe_nw_adapt (
@@ -37,6 +34,3 @@ module vibe_nw_adapt (
   assign nw_fab_vld   = dll_nw_vld;
   assign nw_fab_data  = dll_nw_data;
 endmodule
-// pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// SPEC / CR-B names unchanged. Do not touch F1 ovf_l (lives in vibe_port).
-// Regenerate: make -C pycircuit vibe_nw_adapt

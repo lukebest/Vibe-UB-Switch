@@ -1,6 +1,3 @@
-// GENERATED/HAND-FINISHED from pycircuit/fabric/vibe_fecn_mark.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-// Product ports and behavior match tip 2c607719. Decision I UNFROZEN (freeze 302ac943 VOID). Path B hold.
 // AS-0.1 §8: if CCI.Mode is 3'b100 or 3'b010 and local congestion (VOQ occ >= FECN_WM)
 // worse than packet mark, rewrite FECN and LoC. Else don't. Not CAQM.
 module vibe_fecn_mark #(
@@ -20,8 +17,5 @@ module vibe_fecn_mark #(
   wire       worse = cong && (fecn != 2'b00) && (local_lvl > fecn);
 
   assign marked  = markable_mode && worse;
-  assign cci_out = marked ? {mode, 3'b000, /*LoC*/ 1'b0, cci_in[8:2], local_lvl} : cci_in;
+  assign cci_out = marked ? {mode, 1'b0 /*LoC*/, cci_in[11:2], local_lvl} : cci_in;
 endmodule
-// pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// SPEC / CR-B names unchanged. Do not touch F1 ovf_l (lives in vibe_port).
-// Regenerate: make -C pycircuit vibe_fecn_mark

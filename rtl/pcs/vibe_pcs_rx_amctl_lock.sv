@@ -1,10 +1,3 @@
-// GENERATED/HAND-FINISHED from pycircuit/pcs/vibe_pcs_rx_amctl_lock.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-//            pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// Product ports and behavior match tip ed0f7c47. Decision I UNFROZEN (freeze 302ac943 VOID). Path B hold.
-// SPEC / CR-B names unchanged. Do not touch F1 ovf_l (lives in vibe_port).
-// Regenerate: make -C pycircuit vibe_pcs_rx_amctl_lock
-//
 // AS-0.1 §6 / §14: AMCTL lock per lane. CONFIRM_N = UNLOCK_N = 3.
 // Lock on RAW 160b (AMCTL is not scrambled). Hunt with 1-beat slip.
 // TX amctl_40B: BODY {3{cw21,cw28}} at [319:224] so [319:304]=cw21;

@@ -1,6 +1,3 @@
-// GENERATED/HAND-FINISHED from pycircuit/pcs/vibe_pcs_rx_unpack.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-// Product ports and behavior match tip 0c167477. Decision I UNFROZEN (freeze 302ac943 VOID). Path B hold.
 // AS-0.1 §6: strip AMCTL, 4×160 → 512b beats (inverse G2). Dual-buffer 4×640↔5×512.
 module vibe_pcs_rx_unpack (
   input  logic         clk,
@@ -14,7 +11,8 @@ module vibe_pcs_rx_unpack (
   input  logic         am1,
   input  logic         am2,
   input  logic         am3,
-  input  logic         am_gap = 1'b0,
+  input  logic         am_gap,
+  output logic         am_gap_out,
   output logic [511:0] beat_data,
   output logic         beat_vld,
   input  logic         beat_ready
@@ -25,24 +23,32 @@ module vibe_pcs_rx_unpack (
   logic [2:0]    e;        // 512s left in acc after the one on beat_data
   logic          have;     // acc holds a group
   logic          nxt_full; // nxt holds a complete 2560 waiting for acc
+  logic          gap_acc;  // AM gap pending after acc finishes draining
+  logic          gap_nxt;  // AM gap pending after nxt finishes draining
 
   wire skip = am0 | am1 | am2 | am3;
   wire [639:0] din = {lane3, lane2, lane1, lane0};
   // Accept unless the fill buffer is already a complete group.
   wire take = lane_vld && !skip && !am_gap && !nxt_full;
+  wire draining_last = have && beat_ready && (e == 3'd0);
 
   assign beat_vld  = have;
   assign beat_data = acc[511:0];
 
   always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
-      acc      <= 2560'd0;
-      nxt      <= 2560'd0;
-      n        <= 3'd0;
-      e        <= 3'd0;
-      have     <= 1'b0;
-      nxt_full <= 1'b0;
+      acc        <= 2560'd0;
+      nxt        <= 2560'd0;
+      n          <= 3'd0;
+      e          <= 3'd0;
+      have       <= 1'b0;
+      nxt_full   <= 1'b0;
+      gap_acc    <= 1'b0;
+      gap_nxt    <= 1'b0;
+      am_gap_out <= 1'b0;
     end else begin
+      am_gap_out <= 1'b0;
+
       // One-cycle AMCTL-gap reset: next 4×640 starts at n=0. Keep an
       // in-flight emit (have/acc) so draining 5×512 is not wiped.
       if (am_gap)
@@ -53,14 +59,31 @@ module vibe_pcs_rx_unpack (
         if (e != 3'd0) begin
           acc <= {512'd0, acc[2559:512]};
           e   <= e - 3'd1;
-        end else if (nxt_full) begin
-          acc      <= nxt;
-          e        <= 3'd4;
-          have     <= 1'b1;
-          nxt_full <= 1'b0;
         end else begin
-          have <= 1'b0;
+          if (gap_acc) begin
+            am_gap_out <= 1'b1;
+            gap_acc    <= 1'b0;
+          end
+          if (nxt_full) begin
+            acc      <= nxt;
+            e        <= 3'd4;
+            have     <= 1'b1;
+            nxt_full <= 1'b0;
+            gap_acc  <= gap_nxt;
+            gap_nxt  <= 1'b0;
+          end else begin
+            have <= 1'b0;
+          end
         end
+      end
+
+      if (am_gap) begin
+        if (nxt_full && !draining_last)
+          gap_nxt <= 1'b1;
+        else if ((have && !draining_last) || (draining_last && nxt_full))
+          gap_acc <= 1'b1;
+        else
+          am_gap_out <= 1'b1;
       end
 
       // Fill nxt (or acc if it is free this cycle). n=0..2 write slices;
@@ -85,6 +108,3 @@ module vibe_pcs_rx_unpack (
     end
   end
 endmodule
-// pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// SPEC / CR-B names unchanged. Do not touch F1 ovf_l (lives in vibe_port).
-// Regenerate: make -C pycircuit vibe_pcs_rx_unpack

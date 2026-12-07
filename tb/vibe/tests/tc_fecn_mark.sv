@@ -67,6 +67,17 @@ module tc_fecn_mark;
       $display("  expected : not marked");
       fail = 1;
     end
+    // Mode=100, LoC(bit12)=1, CCI[11:2]=10'h2A5, FECN=01 -> Mode=100, LoC=0, preserve [11:2], FECN=11
+    cci_in = {3'b100, 1'b1, 10'h2A5, 2'b01};
+    voq_occ = 6'd24;
+    #1;
+    if (!marked || cci_out !== {3'b100, 1'b0, 10'h2A5, 2'b11}) begin
+      $display("FAIL tc_fecn_mark");
+      $display("  stimulus : Mode=100 LoC=1 ts=2A5 FECN=01 occ=24");
+      $display("  expected : marked=1 cci_out={100,0,2A5,11}");
+      $display("  actual   : marked=%0b cci_out=%h", marked, cci_out);
+      fail = 1;
+    end
     if (!fail) $display("PASS tc_fecn_mark");
     $finish;
   end

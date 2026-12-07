@@ -90,11 +90,95 @@ function automatic [511:0] vibe_tb_mk_beat;
   end
 endfunction
 
-// DLL↔PCS is still 640 (4×160). Do not use this on fabric/NW pins.
+// DLL↔PCS is still 640 (4×160) with BCRC-30 in [29:0]. Do not use on fabric/NW pins.
 function automatic [639:0] vibe_tb_mk_pcs_beat;
   input [159:0] flit0;
+  reg   [29:0]  crc;
   begin
-    vibe_tb_mk_pcs_beat = {flit0, 480'd0};
+    crc = vibe_crc30_beat608(flit0, 160'd0, 160'd0, 128'd0);
+    vibe_tb_mk_pcs_beat = {flit0, 160'd0, 160'd0, 128'd0, 2'b00, crc};
+  end
+endfunction
+
+function automatic [639:0] vibe_tb_mk_pcs_beat4;
+  input [159:0] f0;
+  input [159:0] f1;
+  input [159:0] f2;
+  input [127:0] f3_hi;
+  reg   [29:0]  crc;
+  begin
+    crc = vibe_crc30_beat608(f0, f1, f2, f3_hi);
+    vibe_tb_mk_pcs_beat4 = {f0, f1, f2, f3_hi, 2'b00, crc};
+  end
+endfunction
+
+function automatic [7:0] vibe_tb_beat_byte;
+  input [511:0] beat;
+  input integer bi;
+  begin
+    if (bi < 20)
+      vibe_tb_beat_byte = beat[352 + 8*bi +: 8];
+    else if (bi < 40)
+      vibe_tb_beat_byte = beat[192 + 8*(bi - 20) +: 8];
+    else if (bi < 60)
+      vibe_tb_beat_byte = beat[32 + 8*(bi - 40) +: 8];
+    else
+      vibe_tb_beat_byte = 8'd0;
+  end
+endfunction
+
+function automatic [31:0] vibe_tb_icrc32_cfg6;
+  input [511:0] beat;
+  integer       raw_len, cur_len, bi, k;
+  reg [31:0]    c;
+  reg [7:0]     raw_b, mask_b, br;
+  begin
+    raw_len = vibe_pkt_bytes(vibe_nw512_flit0(beat));
+    cur_len = (raw_len > 60) ? 60 : ((raw_len < 20) ? 20 : raw_len);
+    c = 32'hFFFF_FFFF;
+    for (bi = 4; bi <= cur_len - 5; bi = bi + 1) begin
+      raw_b  = vibe_tb_beat_byte(beat, bi);
+      mask_b = (bi == 8 || bi == 9 || bi == 10) ? 8'hFF : raw_b;
+      br     = vibe_rev8(mask_b);
+      for (k = 0; k < 8; k = k + 1) begin
+        if (c[31] ^ br[7 - k])
+          c = {c[30:0], 1'b0} ^ VIBE_ICRC_POLY;
+        else
+          c = {c[30:0], 1'b0};
+      end
+    end
+    vibe_tb_icrc32_cfg6 = ~vibe_rev32(c);
+  end
+endfunction
+
+function automatic [511:0] vibe_tb_with_cfg6_icrc;
+  input [511:0] beat;
+  integer       raw_len, cur_len, i;
+  reg [31:0]    icrc;
+  reg [511:0]   out_b;
+  reg [7:0]     bval;
+  begin
+    raw_len = vibe_pkt_bytes(vibe_nw512_flit0(beat));
+    cur_len = (raw_len > 60) ? 60 : ((raw_len < 20) ? 20 : raw_len);
+    out_b   = beat;
+    icrc    = vibe_tb_icrc32_cfg6(beat);
+    for (i = 0; i < 4; i = i + 1) begin
+      bval = icrc[8*i +: 8];
+      if ((cur_len - 4 + i) < 20)
+        out_b[352 + 8*(cur_len - 4 + i) +: 8] = bval;
+      else if ((cur_len - 4 + i) < 40)
+        out_b[192 + 8*(cur_len - 4 + i - 20) +: 8] = bval;
+      else
+        out_b[32 + 8*(cur_len - 4 + i - 40) +: 8] = bval;
+    end
+    vibe_tb_with_cfg6_icrc = out_b;
+  end
+endfunction
+
+function automatic [511:0] vibe_tb_mk_cfg6_beat;
+  input [159:0] flit0;
+  begin
+    vibe_tb_mk_cfg6_beat = vibe_tb_with_cfg6_icrc({flit0, 352'd0});
   end
 endfunction
 

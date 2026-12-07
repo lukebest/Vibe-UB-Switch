@@ -1,6 +1,3 @@
-// GENERATED/HAND-FINISHED from pycircuit/mgmt/vibe_cfg_space.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-// Product ports match tip 6f790520. Decision I UNFROZEN. Path B hold.
 // AS-0.1.2 §10 / UB Table D-103: static write cfg_wr_*.
 // cfg_wr_cmd is 4 bits: 0=CNA, 1=route entry, 2=Default bitmap,
 // 3=Port Reset (RW1C per port), 4=device reset, 5=pulse lmsm_go;
@@ -74,7 +71,20 @@ module vibe_cfg_space #(
                            !(wr_port_rst_w1c && (wr_port == 2'd3));
 
   always @(posedge clk or negedge rst_n) begin
-    if (!rst_n || device_rst) begin
+    if (!rst_n) begin
+      cna              <= 16'd0;
+      cna_written      <= 1'b0;
+      default_bm       <= 4'd0;
+      rt_wr_en         <= 1'b0;
+      rt_wr_idx        <= 16'd0;
+      rt_wr_data       <= 32'd0;
+      port_rst_pulse   <= 4'd0;
+      device_rst_pulse <= 1'b0;
+      lmsm_go_pulse    <= 4'd0;
+      irq_clr          <= 1'b0;
+      port_rst_rw1c    <= 4'd0;
+      port_rst_hold_d  <= 4'd0;
+    end else if (device_rst) begin
       cna              <= 16'd0;
       cna_written      <= 1'b0;
       default_bm       <= 4'd0;
@@ -127,6 +137,3 @@ module vibe_cfg_space #(
     end
   end
 endmodule
-// pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// SPEC / CR-B names unchanged. Do not touch F1 ovf_l (lives in vibe_port).
-// Regenerate: make -C pycircuit vibe_cfg_space

@@ -1,6 +1,3 @@
-// GENERATED/HAND-FINISHED from pycircuit/fabric/vibe_route_lu.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-// Product ports and behavior match tip 5f082040. Decision I UNFROZEN (freeze 302ac943 VOID). Path B hold.
 // AS-0.1 §2/§8 + FS-0.2.3 G1: CFG0_ROUTE_TABLE dest → 4-bit egress bitmap.
 // RT=10/11: DROP (pulse drop_g1). No Dijkstra, no treat-as-RT=00, no RT rewrite.
 // Fabric saturates rt_shortest_unimpl and irq_agg sticks irq_logic.
@@ -23,7 +20,12 @@ module vibe_route_lu #(
   integer i;
 
   always @(posedge clk or negedge rst_n) begin
-    if (!rst_n || device_rst) begin
+    if (!rst_n) begin
+      for (i = 0; i < DEPTH; i = i + 1)
+        tbl[i] <= 32'd0;
+      bitmap              <= 4'd0;
+      drop_g1             <= 1'b0;
+    end else if (device_rst) begin
       for (i = 0; i < DEPTH; i = i + 1)
         tbl[i] <= 32'd0;
       bitmap              <= 4'd0;
@@ -44,6 +46,3 @@ module vibe_route_lu #(
     end
   end
 endmodule
-// pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// SPEC / CR-B names unchanged. Do not touch F1 ovf_l (lives in vibe_port).
-// Regenerate: make -C pycircuit vibe_route_lu

@@ -1,6 +1,3 @@
-// GENERATED/HAND-FINISHED from pycircuit/dll/vibe_bcrc.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-// Product ports and behavior match tip 8ad2e351. Decision I UNFROZEN (freeze 302ac943 VOID). Path B hold.
 // AS-0.1 §12: BCRC CRC30, init all-1, no invert. bit31 reserved, bit30 ERROR_FLAG.
 module vibe_bcrc (
   input  logic         clk,
@@ -42,7 +39,7 @@ module vibe_bcrc (
           logic [29:0] t;
           t = crc;
           for (i = 0; i < 160; i = i + 1)
-            t = crc30_step(t, in_flit[i]);
+            t = {t[28:0], 1'b0} ^ ({30{t[29] ^ in_flit[i]}} & VIBE_BCRC_POLY);
           crc <= t;
           if (last) begin
             crc_word <= {1'b0, error_flag, t};
@@ -53,6 +50,3 @@ module vibe_bcrc (
     end
   end
 endmodule
-// pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// SPEC / CR-B names unchanged. Do not touch F1 ovf_l (lives in vibe_port).
-// Regenerate: make -C pycircuit vibe_bcrc

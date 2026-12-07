@@ -1,6 +1,3 @@
-// GENERATED/HAND-FINISHED from pycircuit/top/vibe_ub_switch.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-// Product ports match tip cb644804 / 260dc6db. Decision I UNFROZEN. Path B hold.
 // FS-0.2.3 + AS-0.1.2 §4/§17: top — 4-port PMA + clk_fab + rst_n + cfg_wr_* + irq_logic.
 // cfg_wr_cmd is 4 bits (opcodes 0–5; 6–15 ignore). No cfg_rd_* pin.
 // G1 named signals: rt_shortest_unimpl (32-bit saturating), sticky irq_logic. No extra IRQ pins.
@@ -42,17 +39,17 @@ module vibe_ub_switch #(
   logic [31:0]  rt_wr_data;
   logic [15:0]  cna;
   logic         cna_written;
-  logic [511:0] fab_nw_data [0:3];
+  wire  [511:0] fab_nw_data [0:3];
   logic [3:0]   fab_nw_vld, fab_nw_ready;
-  logic [511:0] nw_fab_data [0:3];
+  wire  [511:0] nw_fab_data [0:3];
   logic [3:0]   nw_fab_vld, nw_fab_ready;
-  logic [511:0] mgmt_nw_data [0:3];
+  wire  [511:0] mgmt_nw_data [0:3];
   logic [3:0]   mgmt_nw_vld, mgmt_nw_ready;
   logic [3:0]   len_err, deadlock_drop, fab_mgmt_cfg6_hit, mgmt_fab_cfg6_consume;
   logic         drop_g1;
   logic [31:0]  rt_shortest_unimpl, drop_down;
-  logic [511:0] fab_mgmt_cfg6_data [0:3];
-  logic [511:0] mgmt_nw_push [0:3];
+  wire  [511:0] fab_mgmt_cfg6_data [0:3];
+  wire  [511:0] mgmt_nw_push [0:3];
   logic [3:0]   mgmt_nw_push_vld, mgmt_nw_push_ready;
   logic [511:0] pcs_pma_txdata [0:3];
   logic [511:0] pma_pcs_rxdata [0:3];
@@ -128,6 +125,3 @@ module vibe_ub_switch #(
     end
   endgenerate
 endmodule
-// pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// SPEC / CR-B names unchanged. F1 ovf_l stays stock (lives in vibe_port; do not rewrite).
-// Regenerate: make -C pycircuit vibe_ub_switch

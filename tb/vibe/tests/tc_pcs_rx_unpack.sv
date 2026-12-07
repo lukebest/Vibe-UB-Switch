@@ -11,7 +11,7 @@ module tc_pcs_rx_unpack;
     .clk(clk), .rst_n(rst_n),
     .lane0(lane0), .lane1(lane1), .lane2(lane2), .lane3(lane3),
     .lane_vld(lane_vld), .am0(am0), .am1(am1), .am2(am2), .am3(am3),
-    .am_gap(am_gap),
+    .am_gap(am_gap), .am_gap_out(),
     .beat_data(beat_data), .beat_vld(beat_vld), .beat_ready(beat_ready)
   );
   initial begin

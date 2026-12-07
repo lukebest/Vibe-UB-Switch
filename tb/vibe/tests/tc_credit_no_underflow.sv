@@ -19,6 +19,7 @@ module tc_credit_no_underflow;
     .grain_n(grain_n),
     .consume_vld(consume_vld), .consume_flits(consume_flits), .is_cfg0(is_cfg0),
     .credit_ret(credit_ret), .credit_ret_n(credit_ret_n),
+    .crd_ack_sent(1'b0), .peer_crd_vld(1'b0), .peer_crd_cells(16'd0),
     .pending(pending), .credit_low(credit_low), .force_crd_ack(force_crd_ack),
     .bp_nw(bp_nw), .proto_err(proto_err), .fc_ovf(fc_ovf)
   );

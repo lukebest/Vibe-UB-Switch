@@ -1,6 +1,3 @@
-// GENERATED/HAND-FINISHED from pycircuit/mgmt/vibe_rst_ctl.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-// Product ports and behavior match tip 2262044e. Decision I UNFROZEN (freeze 302ac943 VOID). Path B hold.
 // AS-0.1.2 §10 / Table D-103: device reset clears RW config (CNA unwritten),
 // MUST NOT force DLL_Disabled. LMSM → Link_Idle.
 // Port Reset is RW1C in vibe_cfg_space (stored bit = 1 while this hold is
@@ -49,6 +46,3 @@ module vibe_rst_ctl (
     end
   end
 endmodule
-// pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// SPEC / CR-B names unchanged. Do not touch F1 ovf_l (lives in vibe_port).
-// Regenerate: make -C pycircuit vibe_rst_ctl

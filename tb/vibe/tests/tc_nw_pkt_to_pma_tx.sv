@@ -153,10 +153,6 @@ module tc_nw_pkt_to_pma_tx;
                 "see detail line",
                 "u_p.u_lmsm / u_p.u_dll.u_sm");
       end
-      // Peer credit: cells power-on 0 → credit_low blocks nw_ready (not a non-goal).
-      force u_p.u_dll.u_crd.cells = 16'd64;
-      @(posedge clk_fab);
-      release u_p.u_dll.u_crd.cells;
       // Hold ACTIVE without back-driving PCS RX am_locked net.
       force u_p.u_lmsm.st = 5'd9;
       release u_p.u_lmsm.am_locked;

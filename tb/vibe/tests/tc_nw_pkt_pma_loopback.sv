@@ -193,11 +193,6 @@ module tc_nw_pkt_pma_loopback;
                 "LMSM/DLL did not reach ACTIVE/NRM",
                 "u_p.u_lmsm / u_p.u_dll.u_sm");
       end
-      // Hold credit/pending so the 1 µs Crd_Ack timeout does not tear
-      // the link down while we wait for PMA RX of each of 100 packets.
-      // This TC scores GOLDEN data, not credit.
-      force u_p.u_dll.u_crd.cells = 16'd512;
-      force u_p.u_dll.u_crd.pend  = 16'd0;
       force u_p.u_lmsm.st = 5'd9;
       // Hold LMSM lock/LID inputs (do not release). AS-0.1 Link_Active
       // still requires x4 lock; PCS-driven u_p.am_locked is observed,

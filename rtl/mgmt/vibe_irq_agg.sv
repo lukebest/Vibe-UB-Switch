@@ -1,6 +1,3 @@
-// GENERATED/HAND-FINISHED from pycircuit/mgmt/vibe_irq_agg.py
-// pyCircuit: lukebest/pyCircuit @ 43cc5918e3d09ecc0c814cabef6c1384cb9980ae
-// Product ports match tip 7dbac272. Decision I UNFROZEN. Path B hold.
 // FS-0.2.3 + AS-0.1 §10/§15: irq_logic sticky OR of observable errors (includes G1 RT=10/11).
 // Clear on static write or reset. Single bit; no extra product IRQ pins.
 module vibe_irq_agg (
@@ -33,6 +30,3 @@ module vibe_irq_agg (
     end
   end
 endmodule
-// pyc4.0 / pycircuit-hisi 0.1.0 (pycc → Verilog when LLVM 19 is present)
-// SPEC / CR-B names unchanged. Do not touch F1 ovf_l (lives in vibe_port).
-// Regenerate: make -C pycircuit vibe_irq_agg

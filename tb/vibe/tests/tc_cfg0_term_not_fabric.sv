@@ -17,12 +17,14 @@ module tc_cfg0_term_not_fabric;
 
   vibe_dll_rx #(.RXBUF(32)) u_rx (
     .clk(clk), .rst_n(rst_n), .port_rst(port_rst), .link_up(link_up),
-    .fec_fail(fec_fail),
+    .fec_fail(fec_fail), .drop_data(1'b0),
     .pcs_dll_data(pcs_dll_data), .pcs_dll_vld(pcs_dll_vld), .pcs_dll_ready(pcs_dll_ready),
     .dll_nw_data(dll_nw_data), .dll_nw_vld(dll_nw_vld), .dll_nw_ready(dll_nw_ready),
     .cfg0_hit(cfg0_hit), .cfg0_data(cfg0_data),
     .bcrc_fail(bcrc_fail), .start_retry(start_retry),
-    .rx_ovf(rx_ovf), .start_ack(start_ack)
+    .rx_ovf(rx_ovf), .start_ack(start_ack),
+    .rx_retry_ack(), .rx_crd_ack(), .rx_crd_cells(),
+    .rx_ack_flits(), .rx_rcv_ptr_out(), .local_rcv_ptr(), .rx_pop_vld()
   );
 
   task automatic send_beat;
@@ -141,11 +143,30 @@ module tc_cfg0_term_not_fabric;
       port_rst = 0;
     end
 
-    // rx_ovf :100 — RXBUF=32, +4 wptr/accept, rptr never pops. Drain
-    // each 1-flit so pcs_dll_ready returns. wptr is not cleared by port_rst.
+    // rx_ovf — RXBUF=32 (8 beats). Verify normal pop with ready=1 does NOT ovf,
+    // then hold dll_nw_ready=0 and send 12 beats so wptr-rptr reaches 32.
     begin : ovf
       integer k, w;
       dll_nw_ready = 1'b1;
+      for (k = 0; k < 10; k = k + 1) begin
+        @(negedge clk);
+        pcs_dll_data = vibe_tb_mk_pcs_beat(vibe_tb_mk_flit(
+            4'd3, 2'b00, 4'd0, 16'h1, 16'h2, vibe_tb_plen_nflit(1),
+            16'd0, 8'd0, 3'd0, 8'd0));
+        pcs_dll_vld = 1'b1;
+        @(posedge clk);
+        @(negedge clk);
+        pcs_dll_vld = 1'b0;
+        repeat (4) @(posedge clk);
+      end
+      if (rx_ovf) begin
+        $display("FAIL tc_cfg0_term_not_fabric");
+        $display("  stimulus : 10 beats with dll_nw_ready=1");
+        $display("  expected : rx_ovf=0 (rbuf pops)");
+        $display("  actual   : rx_ovf=1");
+        fail = 1;
+      end
+      dll_nw_ready = 1'b0;
       for (k = 0; k < 12; k = k + 1) begin
         w = 0;
         @(negedge clk);
@@ -161,13 +182,17 @@ module tc_cfg0_term_not_fabric;
       end
       if (!rx_ovf) begin
         $display("FAIL tc_cfg0_term_not_fabric");
-        $display("  stimulus : 12 ready-gated CFG3 beats, RXBUF=32");
+        $display("  stimulus : 12 backpressured CFG3 beats, RXBUF=32");
         $display("  expected : rx_ovf (wptr-rptr >= 32)");
         $display("  actual   : rx_ovf=0 wptr0=%0d", u_rx.wptr[0]);
         $display("  hier     : u_rx.rx_ovf");
         $display("  reproduce: make -C tb/vibe units");
         fail = 1;
       end
+      dll_nw_ready = 1'b1;
+      port_rst = 1;
+      @(posedge clk);
+      port_rst = 0;
     end
     repeat (4) @(posedge clk);
     // fec_fail → start_retry

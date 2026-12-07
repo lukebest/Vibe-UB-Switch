@@ -96,11 +96,11 @@ run1 tc_fabric_line_holes   "$T/tc_fabric_line_holes.sv" \
   "$RTL/fabric/vibe_voq_egr.sv" "$RTL/fabric/vibe_vl_rr.sv" \
   "$RTL/fabric/vibe_fecn_mark.sv" "$RTL/fabric/vibe_fabric.sv"
 run1 tc_retry_wait_retrain  "$T/tc_retry_wait_retrain.sv"  "$RTL/dll/vibe_dll_retry_req_sm.sv"
-run1 tc_cna_ep              "$T/tc_cna_ep.sv"              "$RTL/mgmt/vibe_cna_ep.sv"
+run1 tc_cna_ep              "$T/tc_cna_ep.sv"              "$RTL/mgmt/vibe_cna_ep.sv" "$RTL/nw/vibe_icrc.sv"
 run1 tc_irq_agg             "$T/tc_irq_agg.sv"             "$RTL/mgmt/vibe_irq_agg.sv"
 run1 tc_mgmt                "$T/tc_mgmt.sv" \
   "$RTL/mgmt/vibe_mgmt.sv" "$RTL/mgmt/vibe_cfg_space.sv" "$RTL/mgmt/vibe_cna_ep.sv" \
-  "$RTL/mgmt/vibe_irq_agg.sv" "$RTL/mgmt/vibe_rst_ctl.sv"
+  "$RTL/nw/vibe_icrc.sv" "$RTL/mgmt/vibe_irq_agg.sv" "$RTL/mgmt/vibe_rst_ctl.sv"
 run1 tc_saf_ing             "$T/tc_saf_ing.sv"             "$RTL/fabric/vibe_saf_ing.sv"
 run1 tc_route_lu            "$T/tc_route_lu.sv"            "$RTL/fabric/vibe_route_lu.sv"
 run1 tc_pcs_rx_amctl        "$T/tc_pcs_rx_amctl.sv" \
@@ -195,6 +195,36 @@ run1 tc_cfg9_no_icrc        "$T/tc_cfg9_no_icrc.sv" \
   "$RTL/fabric/vibe_port_sel.sv" "$RTL/fabric/vibe_xbar.sv" \
   "$RTL/fabric/vibe_voq_egr.sv" "$RTL/fabric/vibe_vl_rr.sv" \
   "$RTL/fabric/vibe_fecn_mark.sv" "$RTL/fabric/vibe_fabric.sv"
+
+run1 tc_rs_fec_correct      "$T/tc_rs_fec_correct.sv" \
+  "$RTL/pcs/vibe_rs128_120_enc.sv" "$RTL/pcs/vibe_rs128_120_dec.sv" \
+  "$RTL/pcs/vibe_pcs_tx_fec.sv" "$RTL/pcs/vibe_pcs_rx_fec.sv"
+run1 tc_pcs_rx_deskew_real  "$T/tc_pcs_rx_deskew_real.sv" "$RTL/pcs/vibe_pcs_rx_deskew.sv"
+run1 tc_cna_ep_icrc         "$T/tc_cna_ep_icrc.sv" "$RTL/mgmt/vibe_cna_ep.sv" "$RTL/nw/vibe_icrc.sv"
+run1 tc_dll_closed_loop     "$T/tc_dll_closed_loop.sv" \
+  "$RTL/dll/vibe_dll.sv" "$RTL/dll/vibe_dll_sm.sv" "$RTL/dll/vibe_dll_credit.sv" \
+  "$RTL/dll/vibe_dll_retry_buf.sv" "$RTL/dll/vibe_dll_retry_req_sm.sv" \
+  "$RTL/dll/vibe_dll_retry_ack_sm.sv" "$RTL/dll/vibe_dll_tx.sv" \
+  "$RTL/dll/vibe_dll_rx.sv" "$RTL/dll/vibe_bcrc.sv"
+run1 tc_fabric_e2e          "$T/tc_fabric_e2e.sv" \
+  "$RTL/fabric/vibe_saf_ing.sv" "$RTL/fabric/vibe_route_lu.sv" \
+  "$RTL/fabric/vibe_port_sel.sv" "$RTL/fabric/vibe_xbar.sv" \
+  "$RTL/fabric/vibe_voq_egr.sv" "$RTL/fabric/vibe_vl_rr.sv" \
+  "$RTL/fabric/vibe_fecn_mark.sv" "$RTL/fabric/vibe_fabric.sv"
+# shellcheck disable=SC2086
+run1 tc_port_rst_device_rst "$T/tc_port_rst_device_rst.sv" $PORT_RTL
+TOP_RTL="\
+  $PORT_RTL $RTL/nw/vibe_icrc.sv \
+  $RTL/fabric/vibe_saf_ing.sv $RTL/fabric/vibe_route_lu.sv \
+  $RTL/fabric/vibe_port_sel.sv $RTL/fabric/vibe_xbar.sv \
+  $RTL/fabric/vibe_voq_egr.sv $RTL/fabric/vibe_vl_rr.sv \
+  $RTL/fabric/vibe_fecn_mark.sv $RTL/fabric/vibe_fabric.sv \
+  $RTL/mgmt/vibe_cfg_space.sv $RTL/mgmt/vibe_cna_ep.sv \
+  $RTL/mgmt/vibe_irq_agg.sv $RTL/mgmt/vibe_rst_ctl.sv \
+  $RTL/mgmt/vibe_mgmt_byp.sv $RTL/mgmt/vibe_mgmt.sv \
+  $RTL/top/vibe_ub_switch.sv"
+# shellcheck disable=SC2086
+run1 tc_top_e2e             "$T/tc_top_e2e.sv" $TOP_RTL
 
 echo "UNITS pass_files=$pass_n fail_files=$fail_n compile_fail=$compile_fail"
 if [ "$fail_n" -ne 0 ]; then

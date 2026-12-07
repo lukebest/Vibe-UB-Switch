@@ -20,16 +20,21 @@ module tc_dll_tx_cfg0;
     .clk(clk), .rst_n(rst_n), .link_up(link_up), .status_up(status_up),
     .credit_low(credit_low), .bp_pending(bp_pending), .drop_data(drop_data),
     .can_send(can_send), .replay(replay), .replay_flit(replay_flit),
+    .replay_beat(640'd0),
     .send_idle(send_idle), .send_req(send_req), .send_ack(send_ack),
+    .send_crd_ack(1'b0), .crd_ack_cells(16'd0), .crd_ack_flits(8'd0),
+    .crd_ack_sent(), .tx_rcv_ptr(8'd0), .tx_rd_ptr(8'd0), .tx_wr_ptr(8'd0),
     .nw_dll_data(nw_dll_data), .nw_dll_vld(nw_dll_vld), .nw_dll_ready(nw_dll_ready),
     .dll_pcs_data(dll_pcs_data), .dll_pcs_vld(dll_pcs_vld), .dll_pcs_ready(dll_pcs_ready),
-    .wr_en(wr_en), .wr_flit(wr_flit), .is_null(is_null), .is_retry(is_retry),
+    .wr_en(wr_en), .wr4_en(), .wr_flit(wr_flit), .wr_beat(),
+    .is_null(is_null), .is_retry(is_retry), .tx_step(), .tx_data_pend(),
     .consume_flits(consume_flits), .consume_vld(consume_vld), .consume_cfg0(consume_cfg0)
   );
   vibe_dll_credit u_crd (
     .clk(clk), .rst_n(rst_n), .port_rst(port_rst), .link_up(link_up),
     .grain_n(8'd8), .consume_vld(consume_vld), .consume_flits(consume_flits),
     .is_cfg0(consume_cfg0), .credit_ret(credit_ret), .credit_ret_n(credit_ret_n),
+    .crd_ack_sent(1'b0), .peer_crd_vld(1'b0), .peer_crd_cells(16'd0),
     .pending(pending), .credit_low(credit_low_o), .force_crd_ack(force_crd_ack),
     .bp_nw(bp_nw), .proto_err(proto_err), .fc_ovf(fc_ovf)
   );

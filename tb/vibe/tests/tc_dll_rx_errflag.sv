@@ -14,12 +14,14 @@ module tc_dll_rx_errflag;
   always #1 clk = ~clk;
   vibe_dll_rx #(.RXBUF(32)) u_rx (
     .clk(clk), .rst_n(rst_n), .port_rst(port_rst), .link_up(link_up),
-    .fec_fail(fec_fail),
+    .fec_fail(fec_fail), .drop_data(1'b0),
     .pcs_dll_data(pcs_dll_data), .pcs_dll_vld(pcs_dll_vld), .pcs_dll_ready(pcs_dll_ready),
     .dll_nw_data(dll_nw_data), .dll_nw_vld(dll_nw_vld), .dll_nw_ready(dll_nw_ready),
     .cfg0_hit(cfg0_hit), .cfg0_data(cfg0_data),
     .bcrc_fail(bcrc_fail), .start_retry(start_retry),
-    .rx_ovf(rx_ovf), .start_ack(start_ack)
+    .rx_ovf(rx_ovf), .start_ack(start_ack),
+    .rx_retry_ack(), .rx_crd_ack(), .rx_crd_cells(),
+    .rx_ack_flits(), .rx_rcv_ptr_out(), .local_rcv_ptr(), .rx_pop_vld()
   );
   initial begin
     fail = 0;
